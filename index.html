@@ -135,15 +135,22 @@
 
         <div>
             <h3>Anchor & Shear Key Data</h3>
-            <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts" value="4"></div>
+            <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts" value="6"></div>
+            <div class="input-group">
+                <label>Bolt Grade</label>
+                <select id="boltGrade">
+                    <option value="400" selected>Class 4.6 (fub = 400 MPa)</option>
+                    <option value="800">Class 8.8 (fub = 800 MPa)</option>
+                </select>
+            </div>
             <div class="input-group">
                 <label>Proposed Bolt Size</label>
                 <select id="boltSize">
-                    <option value="157">M16</option>
-                    <option value="245">M20</option>
-                    <option value="353">M24</option>
-                    <option value="561" selected>M30</option>
-                    <option value="817">M36</option>
+                    <option value="16" data-area="157">M16 (Area = 157 mm²)</option>
+                    <option value="20" data-area="245">M20 (Area = 245 mm²)</option>
+                    <option value="24" data-area="353" selected>M24 (Area = 353 mm²)</option>
+                    <option value="30" data-area="561">M30 (Area = 561 mm²)</option>
+                    <option value="36" data-area="817">M36 (Area = 817 mm²)</option>
                 </select>
             </div>
             <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist" value="35"></div>
@@ -183,7 +190,7 @@ function calculateDesign() {
     const gamma_mb = 1.25;
     const gamma_mw = 1.25;
     const mu = 0.45;
-    const fub = 400; // Assuming Class 4.6 anchor bolts (400 MPa)
+    const tau_bd = 1.4; // Design bond stress for M25 concrete (IS 456) - conservative for plain/undeformed
 
     // Get Inputs
     const Pu_kN = parseFloat(document.getElementById('Pu').value);
@@ -200,10 +207,16 @@ function calculateDesign() {
     const fy = parseFloat(document.getElementById('fy').value);
 
     const numBolts = parseInt(document.getElementById('numBolts').value);
-    const Anb = parseFloat(document.getElementById('boltSize').value);
-    const boltName = document.getElementById('boltSize').options[document.getElementById('boltSize').selectedIndex].text;
+    const boltSizeEl = document.getElementById('boltSize');
+    const boltD = parseFloat(boltSizeEl.value);
+    const Anb = parseFloat(boltSizeEl.options[boltSizeEl.selectedIndex].getAttribute('data-area'));
+    const boltName = boltSizeEl.options[boltSizeEl.selectedIndex].text.split(' ')[0];
+    
+    const boltGradeEl = document.getElementById('boltGrade');
+    const fub = parseFloat(boltGradeEl.value);
+    const boltGradeName = boltGradeEl.options[boltGradeEl.selectedIndex].text;
+    
     const edgeDist = parseFloat(document.getElementById('edgeDist').value);
-
     const bk = parseFloat(document.getElementById('bk').value);
     const hk = parseFloat(document.getElementById('hk').value);
     const tk = parseFloat(document.getElementById('tk').value);
@@ -265,6 +278,15 @@ function calculateDesign() {
         interaction_pass = interaction_val <= 1.0;
     }
 
+    // Calculate Embedment Length
+    let L_bond = 0;
+    if (Tu_bolt > 0) {
+        L_bond = Tu_bolt / (Math.PI * boltD * tau_bd);
+    }
+    const L_min = Math.max(300, 20 * boltD);
+    const L_provided = Math.ceil(Math.max(L_bond, L_min));
+    const governing_reason = L_bond > L_min ? "Bond Stress Demand" : "Minimum 20d Rule";
+
     // ==========================================
     // STEP 4: SHEAR KEY
     // ==========================================
@@ -278,7 +300,7 @@ function calculateDesign() {
     const key_bending_pass = tk >= tk_req_exact;
 
     // ==========================================
-    // STEP 5: WELD DESIGN (COLUMN TO PLATE)
+    // STEP 5: WELD DESIGN
     // ==========================================
     const weld_size = 8; 
     const te = 0.7 * weld_size;
@@ -300,8 +322,8 @@ function calculateDesign() {
             <tr><th>Loads (STAAD Pro)</th><td>Pu = ${Pu_kN} kN, Mx = ${Mx_kNm} kNm, Mz = ${Mz_kNm} kNm<br>Vz = ${Vz_kN} kN, Vx = ${Vx_kN} kN</td></tr>
             <tr><th>Column Section</th><td>SHS ${D} × ${D} × ${t_col} mm</td></tr>
             <tr><th>Base Plate Size</th><td>${L} × ${B} mm</td></tr>
-            <tr><th>Materials</th><td>Concrete: M${fck} (fck = ${fck} MPa), Steel: fy = ${fy} MPa</td></tr>
-            <tr><th>Anchor Bolts</th><td>${numBolts} Nos - ${boltName} (A_nb = ${Anb} mm²)</td></tr>
+            <tr><th>Materials</th><td>Concrete: M${fck} (fck = ${fck} MPa), Steel Plate: fy = ${fy} MPa</td></tr>
+            <tr><th>Anchor Bolts</th><td>${numBolts} Nos - ${boltName} (${boltGradeName})</td></tr>
             <tr><th>Shear Key Dimensions</th><td>Width = ${bk} mm, Depth = ${hk} mm, Thickness = ${tk} mm</td></tr>
         </table>
     </div>`;
@@ -354,12 +376,22 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
 <span class="calc-line">Shear per bolt (Vu) = Vres / n = ${(V_res/1000).toFixed(2)} / ${numBolts} = <strong>${(Vu_bolt/1000).toFixed(2)} kN</strong></span>
         </div>
         <div class="formula-block">
+<span class="calc-line">Proposed Bolt: ${numBolts} Nos - ${boltName} (${boltGradeName}, fub = ${fub} MPa, Anb = ${Anb} mm²)</span>
 <span class="calc-line">Tension Capacity (Tnd) = 0.9 × fub × Anb / γmb = 0.9 × ${fub} × ${Anb} / 1.25 = <strong>${(T_nd/1000).toFixed(2)} kN</strong></span>
 <span class="calc-line">Shear Capacity (Vnd) = fub × Anb / (√3 × γmb) = ${fub} × ${Anb} / (1.732 × 1.25) = <strong>${(V_nd/1000).toFixed(2)} kN</strong></span>
         </div>
         <p>Tension Check: ${(Tu_bolt/1000).toFixed(2)} ≤ ${(T_nd/1000).toFixed(2)} <span class="${tension_pass ? 'status-pass' : 'status-fail'}">(${tension_pass ? 'PASS' : 'FAIL'})</span></p>
         <p>Shear Check: ${(Vu_bolt/1000).toFixed(2)} ≤ ${(V_nd/1000).toFixed(2)} <span class="${shear_pass ? 'status-pass' : 'status-fail'}">(${shear_pass ? 'PASS' : 'FAIL'})</span></p>
         ${uplift ? `<p>Interaction Check: (Tu/Tnd)² + (Vu/Vnd)² = (${(Tu_bolt/T_nd).toFixed(3)})² + (${(Vu_bolt/V_nd).toFixed(3)})² = <strong>${interaction_val.toFixed(3)}</strong> <span class="${interaction_pass ? 'status-pass' : 'status-fail'}">(${interaction_pass ? 'PASS' : 'FAIL'})</span></p>` : ''}
+        
+        <h4>Embedment Length Calculation</h4>
+        <div class="formula-block">
+<span class="calc-line">Design Bond Stress (τbd) for M${fck} = ${tau_bd} MPa (IS 456)</span>
+<span class="calc-line">Calculated Bond Length (L_bond) = Tu / (π × d × τbd) = ${(Tu_bolt).toFixed(0)} / (π × ${boltD} × ${tau_bd}) = ${L_bond.toFixed(1)} mm</span>
+<span class="calc-line">Minimum Empirical Length (L_min) = max(300mm, 20d) = max(300, ${(20*boltD)}) = ${L_min} mm</span>
+<span class="calc-line" style="color: #e74c3c; font-weight: bold; margin-top: 10px;">Governing Length (Ld) = max(L_bond, L_min) = max(${L_bond.toFixed(1)}, ${L_min}) = ${L_provided} mm</span>
+        </div>
+        <p class="detail-box"><strong>Result:</strong> The <strong>${governing_reason}</strong> governs. Provide a minimum embedment of <strong>${L_provided} mm</strong> into the concrete pedestal.</p>
     </div>
 
     <!-- STEP 4 -->
@@ -468,24 +500,27 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
 
     // --- 2. SECTION VIEW SVG ---
     const secSvgW = 600;
-    const secSvgH = 500;
+    const secSvgH = 550;
     const secPlateW = L * s;
     const secPlateTh = Math.max(t_provided * s, 4);
     const secOriginX = (secSvgW - secPlateW) / 2;
-    const secOriginY = 120; 
+    const secOriginY = 100; 
     
     let secSvg = `<svg width="100%" height="100%" viewBox="0 0 ${secSvgW} ${secSvgH}">`;
     secSvg += `<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#999" stroke-width="1" /></pattern></defs>`;
     
+    const boltEmbedVisual = Math.max(L_provided * s * 0.6, 120); 
+    const concHeight = boltEmbedVisual + 100;
     const concWidth = Math.max(secPlateW + 100, 400);
     const concX = (secSvgW - concWidth) / 2;
-    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="250" fill="url(#hatch)" stroke="black"/>`;
+    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch)" stroke="black"/>`;
+    
     secSvg += `<rect x="${secOriginX}" y="${secOriginY + secPlateTh}" width="${secPlateW}" height="${50*s}" fill="#ddd" stroke="black" stroke-dasharray="3,3"/>`;
     secSvg += `<rect x="${secOriginX}" y="${secOriginY}" width="${secPlateW}" height="${secPlateTh}" fill="#2c3e50" stroke="black" stroke-width="2"/>`;
 
     const secColX = secOriginX + (secPlateW - (D*s))/2;
     const colWallW = Math.max(t_col * s, 2);
-    const colH = 120; 
+    const colH = 100; 
     secSvg += `<rect x="${secColX}" y="${secOriginY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
     secSvg += `<rect x="${secColX + (D*s) - colWallW}" y="${secOriginY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
     secSvg += `<rect x="${secColX}" y="${secOriginY - colH}" width="${D*s}" height="${colWallW}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
@@ -494,7 +529,7 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     const b1X = secOriginX + edgeDist*s;
     const b2X = secOriginX + secPlateW - edgeDist*s;
     const boltTopY = secOriginY - 25; 
-    const boltBotY = secOriginY + secPlateTh + (50*s) + 120; 
+    const boltBotY = secOriginY + secPlateTh + (50*s) + boltEmbedVisual; 
     
     const drawBolt = (bx) => {
         secSvg += `<line x1="${bx}" y1="${boltTopY}" x2="${bx}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
@@ -503,6 +538,11 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     };
     drawBolt(b1X);
     drawBolt(b2X);
+
+    secSvg += `<line x1="${secOriginX + secPlateW}" y1="${secOriginY + secPlateTh + (50*s)}" x2="${secOriginX + secPlateW + 20}" y2="${secOriginY + secPlateTh + (50*s)}" stroke="black"/>`;
+    secSvg += `<line x1="${secOriginX + secPlateW}" y1="${boltBotY}" x2="${secOriginX + secPlateW + 20}" y2="${boltBotY}" stroke="black"/>`;
+    secSvg += `<line x1="${secOriginX + secPlateW + 15}" y1="${secOriginY + secPlateTh + (50*s)}" x2="${secOriginX + secPlateW + 15}" y2="${boltBotY}" stroke="black"/>`;
+    secSvg += `<text x="${secOriginX + secPlateW + 20}" y="${secOriginY + secPlateTh + (50*s) + boltEmbedVisual/2}" text-anchor="start" class="dim-text">Ld = ${L_provided} mm</text>`;
 
     const secKeyW = tk * s; 
     const secKeyH = hk * s;
@@ -513,8 +553,8 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     secSvg += `<line x1="${secKeyX + secKeyW}" y1="${secKeyY + secKeyH/2}" x2="${secKeyX + secKeyW + 40}" y2="${secKeyY + secKeyH/2}" class="leader-line" />`;
     secSvg += `<text x="${secKeyX + secKeyW + 45}" y="${secKeyY + secKeyH/2 + 5}" class="label-text" text-anchor="start">Key ${tk} thk x ${hk} deep</text>`;
 
-    secSvg += `<line x1="${secOriginX}" y1="${secOriginY + secPlateTh + (50*s) + secKeyH + 20}" x2="${secOriginX + secPlateW}" y2="${secOriginY + secPlateTh + (50*s) + secKeyH + 20}" stroke="black"/>`;
-    secSvg += `<text x="${secOriginX + secPlateW/2}" y="${secOriginY + secPlateTh + (50*s) + secKeyH + 35}" text-anchor="middle" class="dim-text">L = ${L} mm</text>`;
+    secSvg += `<line x1="${secOriginX}" y1="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 20}" x2="${secOriginX + secPlateW}" y2="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 20}" stroke="black"/>`;
+    secSvg += `<text x="${secOriginX + secPlateW/2}" y="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 35}" text-anchor="middle" class="dim-text">L = ${L} mm</text>`;
     secSvg += `</svg>`;
     document.getElementById('section-svg').innerHTML = secSvg;
 
