@@ -43,8 +43,18 @@
         .step {
             background: #f9f9f9; border-left: 4px solid var(--secondary);
             padding: 15px; margin-bottom: 15px; border-radius: 0 4px 4px 0;
+            font-size: 0.95em;
         }
         .step h3 { margin-top: 0; font-size: 1.1em; border-bottom: none; }
+        .formula-block {
+            font-family: 'Courier New', Courier, monospace;
+            background: #eef2f5; padding: 10px; border-radius: 4px;
+            margin: 10px 0; border-left: 3px solid #999;
+            overflow-x: auto; white-space: pre-wrap;
+        }
+        .calc-line { margin-bottom: 5px; }
+        .calc-result { font-weight: bold; color: var(--primary); margin-bottom: 15px; display: block; }
+        
         .status-pass { color: var(--pass); font-weight: bold; }
         .status-fail { color: var(--fail); font-weight: bold; }
         .detail-box { background: #e8f4f8; border: 1px solid #bce8f1; padding: 15px; border-radius: 5px; margin-top: 10px; }
@@ -55,21 +65,20 @@
             margin-top: 20px; padding: 20px; 
             background: #fff; border: 2px dashed var(--border); border-radius: 8px;
         }
-        .drawing-box { flex: 1; min-width: 400px; text-align: center; }
+        .drawing-box { flex: 1; min-width: 350px; text-align: center; }
         svg { background: #fff; border: 1px solid #ccc; max-width: 100%; height: auto; }
-        .dim-text { font-size: 12px; font-family: sans-serif; fill: #333; }
-        .label-text { font-size: 14px; font-family: sans-serif; fill: #e74c3c; font-weight: bold; }
+        .dim-text { font-size: 11px; font-family: sans-serif; fill: #333; }
+        .label-text { font-size: 13px; font-family: sans-serif; fill: #e74c3c; font-weight: bold; }
+        .leader-line { stroke: #e74c3c; stroke-width: 1.5; fill: none; }
         
-        /* Input Summary Table (Hidden on screen, shown in PDF) */
+        /* Input Summary Table */
         .input-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         .input-table td, .input-table th { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9em; }
         .input-table th { background-color: #f2f2f2; width: 30%; }
 
-        /* ========================================= */
-        /* PRINT / PDF STYLES                        */
-        /* ========================================= */
+        /* PRINT / PDF STYLES */
         @media print {
-            body { background: #fff; padding: 0; margin: 0; font-size: 12px; }
+            body { background: #fff; padding: 0; margin: 0; font-size: 11px; }
             .container { box-shadow: none; max-width: 100%; padding: 0; }
             .grid-inputs, .btn-container, hr { display: none !important; }
             
@@ -77,28 +86,24 @@
             .print-subtitle { text-align: center; font-size: 12pt; margin-bottom: 20px; }
             
             .results-section { display: block !important; }
-            .step { page-break-inside: avoid; border: 1px solid #ccc; margin-bottom: 15px; background: #fff; }
+            .step { page-break-inside: avoid; border: 1px solid #ccc; margin-bottom: 10px; background: #fff; }
+            .formula-block { background: #fff; border: 1px solid #ccc; }
             .drawing-container { display: block; border: none; padding: 0; }
             .drawing-box { page-break-inside: avoid; margin-bottom: 20px; width: 100%; }
             svg { max-width: 100% !important; height: auto; border: 1px solid #000; }
             
-            /* Typography adjustments for print */
             .status-pass { color: #000; font-weight: bold; border-bottom: 1px solid #000; }
             .status-fail { color: #000; font-weight: bold; text-decoration: underline; }
             .detail-box { border: 1px solid #000; background: #fff; color: #000; }
         }
         
-        /* Hide print header on screen */
         .print-header { display: none; }
-        @media print {
-            .print-header { display: block; }
-        }
+        @media print { .print-header { display: block; } }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- Header visible only in PDF -->
     <div class="print-header">
         <h1>Base Plate & Anchor Bolt Design Report</h1>
         <p class="print-subtitle">SHS Column Base (As per IS 800:2007)</p>
@@ -109,7 +114,6 @@
     <p class="screen-title">As per <strong>IS 800:2007</strong> (Limit State Method)</p>
 
     <div class="grid-inputs">
-        <!-- STAAD Pro Loads -->
         <div>
             <h3>STAAD Pro Reactions</h3>
             <div class="input-group"><label>Axial Load, Pu (Y-axis) [kN]</label><input type="number" id="Pu" value="129.813" step="0.001"></div>
@@ -119,21 +123,19 @@
             <div class="input-group"><label>Shear Force, Vx (X-axis) [kN]</label><input type="number" id="Vx" value="1.792" step="0.001"></div>
         </div>
 
-        <!-- Section & Material Properties -->
         <div>
             <h3>Plate & Material Data</h3>
-            <div class="input-group"><label>SHS Size (D) [mm]</label><input type="number" id="D" value="200"></div>
+            <div class="input-group"><label>SHS Size (D) [mm]</label><input type="number" id="D" value="175"></div>
             <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t" value="8"></div>
-            <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L" value="350"></div>
-            <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B" value="350"></div>
+            <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L" value="250"></div>
+            <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B" value="250"></div>
             <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck" value="25"></div>
             <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy" value="250"></div>
         </div>
 
-        <!-- Anchor Bolt & Shear Key Properties -->
         <div>
             <h3>Anchor & Shear Key Data</h3>
-            <div class="input-group"><label>Number of Bolts</label><input type="number" id="numBolts" value="4"></div>
+            <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts" value="4"></div>
             <div class="input-group">
                 <label>Proposed Bolt Size</label>
                 <select id="boltSize">
@@ -144,7 +146,7 @@
                     <option value="817">M36</option>
                 </select>
             </div>
-            <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist" value="40"></div>
+            <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist" value="35"></div>
             <hr>
             <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk" value="300"></div>
             <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk" value="150"></div>
@@ -158,10 +160,8 @@
     </div>
 
     <div class="results-section" id="results">
-        <!-- Text results -->
         <div id="text-results"></div>
         
-        <!-- SVG Drawings -->
         <h2>Detailing: Plan & Section</h2>
         <div class="drawing-container">
             <div class="drawing-box">
@@ -181,7 +181,9 @@ function calculateDesign() {
     // Constants
     const gamma_m0 = 1.10;
     const gamma_mb = 1.25;
+    const gamma_mw = 1.25;
     const mu = 0.45;
+    const fub = 400; // Assuming Class 4.6 anchor bolts (400 MPa)
 
     // Get Inputs
     const Pu_kN = parseFloat(document.getElementById('Pu').value);
@@ -206,24 +208,32 @@ function calculateDesign() {
     const hk = parseFloat(document.getElementById('hk').value);
     const tk = parseFloat(document.getElementById('tk').value);
 
-    // Convert to N and Nmm for calculation
+    // Convert to N and Nmm
     const Pu = Pu_kN * 1000;
     const Mx = Mx_kNm * 1e6;
     const Mz = Mz_kNm * 1e6;
     const Vz = Vz_kN * 1000;
     const Vx = Vx_kN * 1000;
 
-    // Step 1: Bearing
+    // ==========================================
+    // STEP 1: BEARING PRESSURE
+    // ==========================================
     const A = L * B;
     const Zx = (B * Math.pow(L, 2)) / 6;
     const Zz = (L * Math.pow(B, 2)) / 6;
+    
     const p_axial = Pu / A;
     const p_bend_x = Mx / Zx;
     const p_bend_z = Mz / Zz;
+    
     const p_max = p_axial + Math.abs(p_bend_x) + Math.abs(p_bend_z);
     const p_min = p_axial - Math.abs(p_bend_x) - Math.abs(p_bend_z);
-    
-    // Step 2: Plate Thickness
+    const bearing_limit = 0.6 * fck;
+    const bearing_pass = p_max <= bearing_limit;
+
+    // ==========================================
+    // STEP 2: PLATE THICKNESS
+    // ==========================================
     const a = (L - D) / 2;
     const b = (B - D) / 2;
     let t_req_is = 0;
@@ -232,23 +242,57 @@ function calculateDesign() {
     }
     let t_provided = Math.ceil(Math.max(t_req_is, t_col)); 
 
-    // Step 3: Anchor Bolts
+    // ==========================================
+    // STEP 3: ANCHOR BOLTS
+    // ==========================================
     const uplift = p_min < 0;
     let uplift_force = 0;
     if (uplift) uplift_force = 0.5 * Math.abs(p_min) * A / 1000; // kN
     const Tu_bolt = uplift ? (uplift_force * 1000) / numBolts : 0; // N
+    
     const V_res = Math.sqrt(Math.pow(Vx, 2) + Math.pow(Vz, 2)); // N
     const Vu_bolt = V_res / numBolts; // N
 
-    // Step 4: Shear Key
+    const T_nd = (0.9 * fub * Anb) / gamma_mb;
+    const V_nd = (fub * Anb) / (Math.sqrt(3) * gamma_mb);
+    
+    const tension_pass = Tu_bolt <= T_nd;
+    const shear_pass = Vu_bolt <= V_nd;
+    let interaction_pass = true;
+    let interaction_val = 0;
+    if (Tu_bolt > 0 && Vu_bolt > 0) {
+        interaction_val = Math.pow(Tu_bolt / T_nd, 2) + Math.pow(Vu_bolt / V_nd, 2);
+        interaction_pass = interaction_val <= 1.0;
+    }
+
+    // ==========================================
+    // STEP 4: SHEAR KEY
+    // ==========================================
     const V_friction = (mu * Pu) / 1000; // kN
     const V_key_demand = Math.max(0, (V_res / 1000) - V_friction); // kN
     const sigma_b = (V_key_demand * 1000) / (bk * hk); // MPa
     const M_key = sigma_b * bk * Math.pow(hk, 2) / 2; // Nmm
+    const Z_key = (bk * Math.pow(tk, 2)) / 6; // mm3
+    const f_b_key = M_key / Z_key; // MPa
     const tk_req_exact = Math.sqrt((6 * M_key) / (bk * (fy/gamma_m0)));
     const key_bending_pass = tk >= tk_req_exact;
 
-    // Generate Input Summary Table for PDF
+    // ==========================================
+    // STEP 5: WELD DESIGN (COLUMN TO PLATE)
+    // ==========================================
+    const weld_size = 8; 
+    const te = 0.7 * weld_size;
+    const perimeter = 4 * (D - t_col);
+    const weld_area = te * perimeter;
+    const shear_stress_weld = V_res / weld_area;
+    const axial_stress_weld = Pu / weld_area;
+    const resultant_weld_stress = Math.sqrt(Math.pow(axial_stress_weld, 2) + 3 * Math.pow(shear_stress_weld, 2)); 
+    const weld_design_strength = (410 / (Math.sqrt(3) * gamma_mw)); 
+    const weld_pass = resultant_weld_stress <= weld_design_strength;
+
+    // ==========================================
+    // GENERATE DETAILED HTML RESULTS
+    // ==========================================
     let inputHTML = `
     <div class="step print-header" style="border-left-color: #2c3e50;">
         <h3>1. Design Input Parameters</h3>
@@ -262,136 +306,218 @@ function calculateDesign() {
         </table>
     </div>`;
 
-    // Text Results Generation
     let html = inputHTML + `<h2 style="margin-top: 20px;">2. Step-by-Step Calculations</h2>
+    
+    <!-- STEP 1 -->
     <div class="step">
-        <h3>Step 1 & 2: Base Plate Design</h3>
-        <p>Max Bearing Pressure = ${p_max.toFixed(2)} MPa (Limit: ${(0.6*fck).toFixed(2)} MPa)</p>
-        <p>Calculated Plate Thickness = ${t_req_is.toFixed(2)} mm</p>
-        <p><strong>Result: Provide Base Plate: ${L} × ${B} × ${t_provided} mm</strong></p>
-    </div>
-    <div class="step">
-        <h3>Step 3: Anchor Bolts</h3>
-        <p>Uplift Force = ${uplift_force.toFixed(1)} kN | Tension/Bolt = ${(Tu_bolt/1000).toFixed(1)} kN</p>
-        <p>Shear/Bolt = ${(Vu_bolt/1000).toFixed(1)} kN</p>
-        <p><strong>Result: Provide: ${numBolts} Nos ${boltName} Anchor Bolts</strong></p>
-    </div>
-    <div class="step" style="border-left-color: ${key_bending_pass ? 'var(--pass)' : 'var(--fail)'}">
-        <h3>Step 4: Shear Key Design</h3>
-        <p>Design Shear Force for Key = ${V_key_demand.toFixed(1)} kN</p>
-        <p>Concrete Bearing Stress = ${sigma_b.toFixed(2)} MPa</p>
-        <p>Bending Stress in Key = ${((M_key)/(bk*Math.pow(tk,2)/6)).toFixed(1)} MPa | Limit = ${(fy/gamma_m0).toFixed(1)} MPa</p>
-        <p>Status: <span class="${key_bending_pass ? 'status-pass' : 'status-fail'}">${key_bending_pass ? 'PASS' : 'FAIL - Increase tk to ' + Math.ceil(tk_req_exact) + ' mm'}</span></p>
-        <div class="detail-box">
-            <strong>Detailing:</strong> Weld the Shear Key to the base plate centered on the column. Embed it <strong>${hk} mm</strong> into the concrete. Ensure the concrete around the key has adequate reinforcement.
+        <h3>Step 1: Bearing Pressure Check (IS 800 Cl. 7.4.1)</h3>
+        <div class="formula-block">
+<span class="calc-line">Area of Plate (A) = L × B = ${L} × ${B} = ${A.toFixed(0)} mm²</span>
+<span class="calc-line">Section Modulus (Zx) = B × L² / 6 = ${B} × ${L}² / 6 = ${Zx.toExponential(3)} mm³</span>
+<span class="calc-line">Section Modulus (Zz) = L × B² / 6 = ${L} × ${B}² / 6 = ${Zz.toExponential(3)} mm³</span>
         </div>
-    </div>`;
+        <div class="formula-block">
+<span class="calc-line">Axial Pressure (pa) = Pu / A = ${Pu} / ${A.toFixed(0)} = ${p_axial.toFixed(3)} MPa</span>
+<span class="calc-line">Bending Pressure (pbx) = Mx / Zx = ${Mx.toExponential(3)} / ${Zx.toExponential(3)} = ${p_bend_x.toFixed(3)} MPa</span>
+<span class="calc-line">Bending Pressure (pbz) = Mz / Zz = ${Mz.toExponential(3)} / ${Zz.toExponential(3)} = ${p_bend_z.toFixed(3)} MPa</span>
+        </div>
+        <div class="formula-block">
+<span class="calc-line">Max Pressure (pmax) = pa + pbx + pbz = ${p_axial.toFixed(3)} + ${Math.abs(p_bend_x).toFixed(3)} + ${Math.abs(p_bend_z).toFixed(3)} = <strong>${p_max.toFixed(3)} MPa</strong></span>
+<span class="calc-line">Min Pressure (pmin) = pa - pbx - pbz = ${p_axial.toFixed(3)} - ${Math.abs(p_bend_x).toFixed(3)} - ${Math.abs(p_bend_z).toFixed(3)} = <strong>${p_min.toFixed(3)} MPa</strong></span>
+<span class="calc-line">Permissible Limit = 0.6 × fck = 0.6 × ${fck} = <strong>${bearing_limit.toFixed(2)} MPa</strong></span>
+        </div>
+        <p>Status: <span class="${bearing_pass ? 'status-pass' : 'status-fail'}">${bearing_pass ? 'PASS - Plate size is adequate' : 'FAIL - Increase plate size'}</span></p>
+    </div>
 
+    <!-- STEP 2 -->
+    <div class="step">
+        <h3>Step 2: Base Plate Thickness (IS 800 Cl. 7.4.3.1)</h3>
+        <div class="formula-block">
+<span class="calc-line">Projection (a) = (L - D) / 2 = (${L} - ${D}) / 2 = ${a.toFixed(1)} mm</span>
+<span class="calc-line">Projection (b) = (B - D) / 2 = (${B} - ${D}) / 2 = ${b.toFixed(1)} mm</span>
+<span class="calc-line">Formula: ts = √[2.5w(a² - 0.3b²) × γm0 / fy]</span>
+<span class="calc-line">Substitution: ts = √[2.5 × ${p_max.toFixed(3)} × (${a.toFixed(1)}² - 0.3 × ${b.toFixed(1)}²) × (1.10 / ${fy})]</span>
+<span class="calc-line">Calculated ts = <strong>${t_req_is.toFixed(2)} mm</strong></span>
+<span class="calc-line">Minimum thickness rule: ts ≥ t_flange (${t_col} mm)</span>
+        </div>
+        <p>Result: <strong>Provide Base Plate: ${L} × ${B} × ${t_provided} mm</strong></p>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step">
+        <h3>Step 3: Anchor Bolt Design (IS 800 Cl. 10.3)</h3>
+        <div class="formula-block">
+<span class="calc-line">${uplift ? 'Uplift Detected (pmin < 0)' : 'No Uplift'}</span>
+${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A = 0.5 × ${Math.abs(p_min).toFixed(3)} × ${A.toFixed(0)} = ${uplift_force.toFixed(1)} kN</span>` : ''}
+<span class="calc-line">Tension per bolt (Tu) = T_total / n = ${uplift_force.toFixed(1)} / ${numBolts} = <strong>${(Tu_bolt/1000).toFixed(2)} kN</strong></span>
+<span class="calc-line">Resultant Shear (Vres) = √(Vx² + Vz²) = √(${Vx_kN}² + ${Vz_kN}²) = ${(V_res/1000).toFixed(2)} kN</span>
+<span class="calc-line">Shear per bolt (Vu) = Vres / n = ${(V_res/1000).toFixed(2)} / ${numBolts} = <strong>${(Vu_bolt/1000).toFixed(2)} kN</strong></span>
+        </div>
+        <div class="formula-block">
+<span class="calc-line">Tension Capacity (Tnd) = 0.9 × fub × Anb / γmb = 0.9 × ${fub} × ${Anb} / 1.25 = <strong>${(T_nd/1000).toFixed(2)} kN</strong></span>
+<span class="calc-line">Shear Capacity (Vnd) = fub × Anb / (√3 × γmb) = ${fub} × ${Anb} / (1.732 × 1.25) = <strong>${(V_nd/1000).toFixed(2)} kN</strong></span>
+        </div>
+        <p>Tension Check: ${(Tu_bolt/1000).toFixed(2)} ≤ ${(T_nd/1000).toFixed(2)} <span class="${tension_pass ? 'status-pass' : 'status-fail'}">(${tension_pass ? 'PASS' : 'FAIL'})</span></p>
+        <p>Shear Check: ${(Vu_bolt/1000).toFixed(2)} ≤ ${(V_nd/1000).toFixed(2)} <span class="${shear_pass ? 'status-pass' : 'status-fail'}">(${shear_pass ? 'PASS' : 'FAIL'})</span></p>
+        ${uplift ? `<p>Interaction Check: (Tu/Tnd)² + (Vu/Vnd)² = (${(Tu_bolt/T_nd).toFixed(3)})² + (${(Vu_bolt/V_nd).toFixed(3)})² = <strong>${interaction_val.toFixed(3)}</strong> <span class="${interaction_pass ? 'status-pass' : 'status-fail'}">(${interaction_pass ? 'PASS' : 'FAIL'})</span></p>` : ''}
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step">
+        <h3>Step 4: Shear Key Design (IS 800 Cl. 7.4.1)</h3>
+        <div class="formula-block">
+<span class="calc-line">Friction Resistance (Vf) = μ × Pu = 0.45 × ${Pu_kN} = ${V_friction.toFixed(2)} kN</span>
+<span class="calc-line">Design Shear for Key (Vkey) = Vres - Vf = ${(V_res/1000).toFixed(2)} - ${V_friction.toFixed(2)} = <strong>${V_key_demand.toFixed(2)} kN</strong></span>
+<span class="calc-line">Bearing Area = bk × hk = ${bk} × ${hk} = ${(bk*hk).toFixed(0)} mm²</span>
+<span class="calc-line">Bearing Stress (σb) = Vkey / Area = ${(V_key_demand*1000).toFixed(0)} / ${(bk*hk).toFixed(0)} = ${sigma_b.toFixed(2)} MPa</span>
+        </div>
+        <div class="formula-block">
+<span class="calc-line">Bending Moment (M) = σb × bk × hk² / 2 = ${sigma_b.toFixed(2)} × ${bk} × ${hk}² / 2 = ${M_key.toExponential(3)} Nmm</span>
+<span class="calc-line">Section Modulus (Z) = bk × tk² / 6 = ${bk} × ${tk}² / 6 = ${Z_key.toFixed(0)} mm³</span>
+<span class="calc-line">Bending Stress (fb) = M / Z = ${M_key.toExponential(3)} / ${Z_key.toFixed(0)} = <strong>${f_b_key.toFixed(2)} MPa</strong></span>
+<span class="calc-line">Permissible Bending = fy / γm0 = ${fy} / 1.10 = ${(fy/gamma_m0).toFixed(2)} MPa</span>
+        </div>
+        <p>Status: <span class="${key_bending_pass ? 'status-pass' : 'status-fail'}">${key_bending_pass ? 'PASS' : 'FAIL - Increase tk to ' + Math.ceil(tk_req_exact) + ' mm'}</span></p>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step">
+        <h3>Step 5: Weld Design (IS 800 Cl. 10.5.7)</h3>
+        <div class="formula-block">
+<span class="calc-line">Assume 8mm Fillet Weld. Effective Throat (te) = 0.7 × 8 = ${te.toFixed(1)} mm</span>
+<span class="calc-line">Perimeter (P) = 4 × (D - t) = 4 × (${D} - ${t_col}) = ${perimeter.toFixed(0)} mm</span>
+<span class="calc-line">Weld Area (Aw) = te × P = ${te.toFixed(1)} × ${perimeter.toFixed(0)} = ${weld_area.toFixed(0)} mm²</span>
+<span class="calc-line">Axial Stress (σ) = Pu / Aw = ${Pu} / ${weld_area.toFixed(0)} = ${axial_stress_weld.toFixed(2)} MPa</span>
+<span class="calc-line">Shear Stress (τ) = Vres / Aw = ${V_res.toFixed(0)} / ${weld_area.toFixed(0)} = ${shear_stress_weld.toFixed(2)} MPa</span>
+<span class="calc-line">Resultant Stress = √(σ² + 3τ²) = √(${axial_stress_weld.toFixed(2)}² + 3 × ${shear_stress_weld.toFixed(2)}²) = <strong>${resultant_weld_stress.toFixed(2)} MPa</strong></span>
+<span class="calc-line">Weld Design Strength = 410 / (√3 × 1.25) = ${weld_design_strength.toFixed(2)} MPa</span>
+        </div>
+        <p>Status: <span class="${weld_pass ? 'status-pass' : 'status-fail'}">${weld_pass ? 'PASS' : 'FAIL - Increase weld size'}</span></p>
+    </div>
+    `;
     document.getElementById('text-results').innerHTML = html;
 
     // ---------------------------------------------------------
-    // SVG DRAWING GENERATOR
+    // ADVANCED SVG DRAWING GENERATOR
     // ---------------------------------------------------------
-    const scale = 0.7; 
-    
-    // --- 1. PLAN VIEW SVG ---
-    const p_plateW = L * scale;
-    const p_plateH = B * scale;
-    const p_svgW = p_plateW + 100;
-    const p_svgH = p_plateH + 100;
-    const p_originX = 50;
-    const p_originY = 50;
-    
-    let planSvg = `<svg width="100%" height="100%" viewBox="0 0 ${p_svgW} ${p_svgH}">`;
-    planSvg += `<rect x="${p_originX}" y="${p_originY}" width="${p_plateW}" height="${p_plateH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
-    
-    const colX = p_originX + (p_plateW - (D*scale))/2;
-    const colY = p_originY + (p_plateH - (D*scale))/2;
-    planSvg += `<rect x="${colX}" y="${colY}" width="${D*scale}" height="${D*scale}" fill="#ffffff" stroke="black" stroke-width="2"/>`;
-    planSvg += `<text x="${colX + (D*scale)/2}" y="${colY + (D*scale)/2}" text-anchor="middle" dominant-baseline="middle" class="dim-text">SHS ${D}x${D}x${t_col}</text>`;
-    
-    const keyX = p_originX + (p_plateW - (bk*scale))/2;
-    const keyY = p_originY + (p_plateH - (tk*3))/2; 
-    planSvg += `<rect x="${keyX}" y="${keyY}" width="${bk*scale}" height="${Math.max(tk*scale, 10)}" fill="rgba(231, 76, 60, 0.4)" stroke="#e74c3c" stroke-width="2" stroke-dasharray="5,5"/>`;
-    planSvg += `<text x="${keyX + (bk*scale)/2}" y="${keyY - 10}" text-anchor="middle" class="label-text">Shear Key ${bk} Wide</text>`;
-    
-    if (numBolts >= 4) {
-        const boltPos = [
-            {x: p_originX + edgeDist*scale, y: p_originY + edgeDist*scale},
-            {x: p_originX + p_plateW - edgeDist*scale, y: p_originY + edgeDist*scale},
-            {x: p_originX + edgeDist*scale, y: p_originY + p_plateH - edgeDist*scale},
-            {x: p_originX + p_plateW - edgeDist*scale, y: p_originY + p_plateH - edgeDist*scale}
-        ];
-        boltPos.forEach(pos => {
-            planSvg += `<circle cx="${pos.x}" cy="${pos.y}" r="${Math.max(5, (Math.sqrt(Anb)/2)*scale)}" fill="#3498db" stroke="black"/>`;
-        });
+    const maxDim = Math.max(L, B, bk, D) + 80; 
+    const viewBoxSize = maxDim;
+    const s = 300 / maxDim; 
+
+    function getBoltPositions(w, h, edge) {
+        let pos = [];
+        let x1 = edge, x2 = w - edge;
+        let y1 = edge, y2 = h - edge;
+        let cx = w / 2, cy = h / 2;
+        
+        if (numBolts === 2) {
+            pos.push({x: x1, y: cy}, {x: x2, y: cy});
+        } else if (numBolts === 4) {
+            pos.push({x: x1, y: y1}, {x: x2, y: y1}, {x: x1, y: y2}, {x: x2, y: y2});
+        } else if (numBolts === 6) {
+            pos.push({x: x1, y: y1}, {x: x2, y: y1}, {x: x1, y: y2}, {x: x2, y: y2});
+            pos.push({x: cx, y: y1}, {x: cx, y: y2}); 
+        } else if (numBolts === 8) {
+            pos.push({x: x1, y: y1}, {x: x2, y: y1}, {x: x1, y: y2}, {x: x2, y: y2});
+            pos.push({x: cx, y: y1}, {x: cx, y: y2});
+            pos.push({x: x1, y: cy}, {x: x2, y: cy});
+        } else {
+            pos.push({x: x1, y: y1}, {x: x2, y: y1}, {x: x1, y: y2}, {x: x2, y: y2});
+        }
+        return pos;
     }
 
-    planSvg += `<line x1="${p_originX}" y1="${p_originY - 20}" x2="${p_originX + p_plateW}" y2="${p_originY - 20}" stroke="black"/>`;
-    planSvg += `<text x="${p_originX + p_plateW/2}" y="${p_originY - 25}" text-anchor="middle" class="dim-text">${L} mm</text>`;
-    planSvg += `<line x1="${p_originX - 20}" y1="${p_originY}" x2="${p_originX - 20}" y2="${p_originY + p_plateH}" stroke="black"/>`;
-    planSvg += `<text x="${p_originX - 25}" y="${p_originY + p_plateH/2}" text-anchor="middle" transform="rotate(-90 ${p_originX - 25} ${p_originY + p_plateH/2})" class="dim-text">${B} mm</text>`;
+    // --- 1. PLAN VIEW SVG ---
+    let planSvg = `<svg width="100%" height="100%" viewBox="0 0 ${viewBoxSize} ${viewBoxSize}">`;
+    const plateX = (viewBoxSize - L*s) / 2;
+    const plateY = (viewBoxSize - B*s) / 2;
+
+    planSvg += `<rect x="${plateX}" y="${plateY}" width="${L*s}" height="${B*s}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
+    
+    const colX = plateX + (L*s - D*s)/2;
+    const colY = plateY + (B*s - D*s)/2;
+    planSvg += `<rect x="${colX}" y="${colY}" width="${D*s}" height="${D*s}" fill="#ffffff" stroke="black" stroke-width="2"/>`;
+    planSvg += `<text x="${colX + (D*s)/2}" y="${colY + (D*s)/2}" text-anchor="middle" dominant-baseline="middle" class="dim-text">SHS ${D}x${D}x${t_col}</text>`;
+
+    const keyW = bk * s;
+    const keyTh = Math.max(tk*s, 8); 
+    const keyX = plateX + (L*s - keyW)/2;
+    const keyY = plateY + (B*s - keyTh)/2; 
+    planSvg += `<rect x="${keyX}" y="${keyY}" width="${keyW}" height="${keyTh}" fill="rgba(231, 76, 60, 0.3)" stroke="#e74c3c" stroke-width="2" stroke-dasharray="5,5"/>`;
+    
+    const textX = viewBoxSize - 10;
+    const textY = keyY - 15;
+    planSvg += `<line x1="${keyX + keyW/2}" y1="${keyY}" x2="${textX - 60}" y2="${textY}" class="leader-line" />`;
+    planSvg += `<circle cx="${keyX + keyW/2}" cy="${keyY}" r="3" fill="#e74c3c" />`;
+    planSvg += `<text x="${textX}" y="${textY}" text-anchor="end" class="label-text">Shear Key ${bk} Wide</text>`;
+
+    const bolts = getBoltPositions(L, B, edgeDist);
+    bolts.forEach(b => {
+        let bx = plateX + b.x * s;
+        let by = plateY + b.y * s;
+        let r = Math.max(4, (Math.sqrt(Anb)/2) * s);
+        planSvg += `<circle cx="${bx}" cy="${by}" r="${r}" fill="#3498db" stroke="black"/>`;
+    });
+
+    planSvg += `<line x1="${plateX}" y1="${plateY - 15}" x2="${plateX + L*s}" y2="${plateY - 15}" stroke="black"/>`;
+    planSvg += `<text x="${plateX + L*s/2}" y="${plateY - 20}" text-anchor="middle" class="dim-text">${L} mm</text>`;
+    planSvg += `<line x1="${plateX - 15}" y1="${plateY}" x2="${plateX - 15}" y2="${plateY + B*s}" stroke="black" />`;
+    planSvg += `<text x="${plateX - 20}" y="${plateY + B*s/2}" text-anchor="middle" transform="rotate(-90 ${plateX - 20} ${plateY + B*s/2})" class="dim-text">${B} mm</text>`;
     planSvg += `</svg>`;
     document.getElementById('plan-svg').innerHTML = planSvg;
 
     // --- 2. SECTION VIEW SVG ---
-    const s_svgW = 500;
-    const s_svgH = 500;
-    const s_scale = 0.8;
-    const s_plateW = L * s_scale;
-    const s_plateH = t_provided * s_scale;
-    const s_originX = (s_svgW - s_plateW) / 2;
-    const s_originY = 150; 
+    const secSvgW = 600;
+    const secSvgH = 500;
+    const secPlateW = L * s;
+    const secPlateTh = Math.max(t_provided * s, 4);
+    const secOriginX = (secSvgW - secPlateW) / 2;
+    const secOriginY = 120; 
     
-    let secSvg = `<svg width="100%" height="100%" viewBox="0 0 ${s_svgW} ${s_svgH}">`;
+    let secSvg = `<svg width="100%" height="100%" viewBox="0 0 ${secSvgW} ${secSvgH}">`;
     secSvg += `<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#999" stroke-width="1" /></pattern></defs>`;
     
-    const concWidth = s_plateW + 100;
-    const concX = (s_svgW - concWidth) / 2;
-    secSvg += `<rect x="${concX}" y="${s_originY + s_plateH + (50*s_scale)}" width="${concWidth}" height="250" fill="url(#hatch)" stroke="black"/>`;
-    
-    secSvg += `<rect x="${s_originX}" y="${s_originY + s_plateH}" width="${s_plateW}" height="${50*s_scale}" fill="#ddd" stroke="black" stroke-dasharray="3,3"/>`;
-    secSvg += `<text x="${s_originX + s_plateW + 10}" y="${s_originY + s_plateH + (25*s_scale)}" class="dim-text">50mm Grout</text>`;
+    const concWidth = Math.max(secPlateW + 100, 400);
+    const concX = (secSvgW - concWidth) / 2;
+    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="250" fill="url(#hatch)" stroke="black"/>`;
+    secSvg += `<rect x="${secOriginX}" y="${secOriginY + secPlateTh}" width="${secPlateW}" height="${50*s}" fill="#ddd" stroke="black" stroke-dasharray="3,3"/>`;
+    secSvg += `<rect x="${secOriginX}" y="${secOriginY}" width="${secPlateW}" height="${secPlateTh}" fill="#2c3e50" stroke="black" stroke-width="2"/>`;
 
-    secSvg += `<rect x="${s_originX}" y="${s_originY}" width="${s_plateW}" height="${s_plateH}" fill="#2c3e50" stroke="black" stroke-width="2"/>`;
-    secSvg += `<text x="${s_originX + s_plateW + 10}" y="${s_originY + s_plateH/2 + 5}" class="dim-text">${t_provided}mm Plate</text>`;
+    const secColX = secOriginX + (secPlateW - (D*s))/2;
+    const colWallW = Math.max(t_col * s, 2);
+    const colH = 120; 
+    secSvg += `<rect x="${secColX}" y="${secOriginY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
+    secSvg += `<rect x="${secColX + (D*s) - colWallW}" y="${secOriginY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
+    secSvg += `<rect x="${secColX}" y="${secOriginY - colH}" width="${D*s}" height="${colWallW}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
 
-    const s_colX = s_originX + (s_plateW - (D*s_scale))/2;
-    const colWallW = t_col * s_scale;
-    const colH = 150; 
-    secSvg += `<rect x="${s_colX}" y="${s_originY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
-    secSvg += `<rect x="${s_colX + (D*s_scale) - colWallW}" y="${s_originY - colH}" width="${colWallW}" height="${colH}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
-    secSvg += `<rect x="${s_colX}" y="${s_originY - colH}" width="${D*s_scale}" height="${colWallW}" fill="#f4f7f6" stroke="black" stroke-width="2"/>`;
+    const boltR = Math.max(4, Math.sqrt(Anb)/2 * s);
+    const b1X = secOriginX + edgeDist*s;
+    const b2X = secOriginX + secPlateW - edgeDist*s;
+    const boltTopY = secOriginY - 25; 
+    const boltBotY = secOriginY + secPlateTh + (50*s) + 120; 
     
-    if (numBolts >= 4) {
-        const boltR = Math.max(4, Math.sqrt(Anb)/2 * s_scale);
-        const b1X = s_originX + edgeDist*s_scale;
-        const b2X = s_originX + s_plateW - edgeDist*s_scale;
-        const boltTopY = s_originY - 30; 
-        const boltBotY = s_originY + s_plateH + (50*s_scale) + 150; 
-        
-        secSvg += `<line x1="${b1X}" y1="${boltTopY}" x2="${b1X}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
-        secSvg += `<line x1="${b1X}" y1="${boltBotY}" x2="${b1X + 40}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
-        secSvg += `<rect x="${b1X - boltR}" y="${boltTopY}" width="${boltR*2}" height="10" fill="#666"/>`;
-        
-        secSvg += `<line x1="${b2X}" y1="${boltTopY}" x2="${b2X}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
-        secSvg += `<line x1="${b2X}" y1="${boltBotY}" x2="${b2X - 40}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
-        secSvg += `<rect x="${b2X - boltR}" y="${boltTopY}" width="${boltR*2}" height="10" fill="#666"/>`;
-    }
+    const drawBolt = (bx) => {
+        secSvg += `<line x1="${bx}" y1="${boltTopY}" x2="${bx}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
+        secSvg += `<line x1="${bx}" y1="${boltBotY}" x2="${bx + 30}" y2="${boltBotY}" stroke="#3498db" stroke-width="${boltR*2}" stroke-linecap="round"/>`;
+        secSvg += `<rect x="${bx - boltR}" y="${boltTopY}" width="${boltR*2}" height="8" fill="#666"/>`;
+    };
+    drawBolt(b1X);
+    drawBolt(b2X);
 
-    const s_keyW = tk * s_scale; 
-    const s_keyH = hk * s_scale;
-    const s_keyX = s_originX + (s_plateW - s_keyW)/2;
-    const s_keyY = s_originY + s_plateH + (50*s_scale); 
+    const secKeyW = tk * s; 
+    const secKeyH = hk * s;
+    const secKeyX = secOriginX + (secPlateW - secKeyW)/2;
+    const secKeyY = secOriginY + secPlateTh + (50*s); 
     
-    secSvg += `<rect x="${s_keyX}" y="${s_keyY}" width="${s_keyW}" height="${s_keyH}" fill="#e74c3c" stroke="black" stroke-width="2"/>`;
-    secSvg += `<text x="${s_keyX + s_keyW + 10}" y="${s_keyY + s_keyH/2}" class="label-text">Shear Key ${tk} thk x ${hk} deep</text>`;
-    secSvg += `<line x1="${s_originX}" y1="${s_originY + s_plateH + (50*s_scale) + s_keyH + 20}" x2="${s_originX + s_plateW}" y2="${s_originY + s_plateH + (50*s_scale) + s_keyH + 20}" stroke="black"/>`;
-    secSvg += `<text x="${s_originX + s_plateW/2}" y="${s_originY + s_plateH + (50*s_scale) + s_keyH + 35}" text-anchor="middle" class="dim-text">L = ${L} mm</text>`;
+    secSvg += `<rect x="${secKeyX}" y="${secKeyY}" width="${secKeyW}" height="${secKeyH}" fill="#e74c3c" stroke="black" stroke-width="2"/>`;
+    secSvg += `<line x1="${secKeyX + secKeyW}" y1="${secKeyY + secKeyH/2}" x2="${secKeyX + secKeyW + 40}" y2="${secKeyY + secKeyH/2}" class="leader-line" />`;
+    secSvg += `<text x="${secKeyX + secKeyW + 45}" y="${secKeyY + secKeyH/2 + 5}" class="label-text" text-anchor="start">Key ${tk} thk x ${hk} deep</text>`;
+
+    secSvg += `<line x1="${secOriginX}" y1="${secOriginY + secPlateTh + (50*s) + secKeyH + 20}" x2="${secOriginX + secPlateW}" y2="${secOriginY + secPlateTh + (50*s) + secKeyH + 20}" stroke="black"/>`;
+    secSvg += `<text x="${secOriginX + secPlateW/2}" y="${secOriginY + secPlateTh + (50*s) + secKeyH + 35}" text-anchor="middle" class="dim-text">L = ${L} mm</text>`;
     secSvg += `</svg>`;
     document.getElementById('section-svg').innerHTML = secSvg;
 
-    // Show results and print button
     document.getElementById('results').style.display = 'block';
     document.getElementById('print-btn').style.display = 'block';
 }
