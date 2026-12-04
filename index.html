@@ -91,15 +91,38 @@
             border-radius: 12px;
             margin-bottom: 30px;
             overflow: hidden;
+            transition: box-shadow 0.2s ease;
         }
+        .case-block:hover { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
 
         .case-header {
             display: flex; justify-content: space-between; align-items: center;
             padding: 16px 24px; border-bottom: 1px solid var(--border-light);
             background: #fff;
         }
-        .case-header h2 { margin: 0; font-size: 1.1rem; border: none; padding: 0; }
+        
+        /* Clickable Header Area */
+        .case-header-left {
+            display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1;
+            user-select: none;
+        }
+        .case-header-left:hover h2 { color: var(--border-focus); }
+        .case-header h2 { margin: 0; font-size: 1.1rem; border: none; padding: 0; transition: color 0.2s ease; }
         .case-num { color: var(--text-muted); font-weight: 400; }
+
+        /* Chevron Icon */
+        .chevron-icon {
+            width: 20px; height: 20px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .chevron-icon svg { width: 16px; height: 16px; }
+        
+        /* Collapsed State */
+        .case-block.collapsed .case-content { display: none; }
+        .case-block.collapsed .chevron-icon { transform: rotate(-90deg); }
+        .case-block.collapsed .case-header { border-bottom: none; }
 
         /* ===== Input Form Sections ===== */
         .case-body { padding: 24px; }
@@ -235,10 +258,15 @@
         /* ===== Print ===== */
         @media print {
             body { background: #fff; padding: 0; }
-            .toolbar, .cases-header, .case-actions-bottom, .remove-case-btn, .btn, .modal-footer { display: none !important; }
+            .toolbar, .cases-header, .case-actions-bottom, .remove-case-btn, .btn, .modal-footer, .chevron-icon { display: none !important; }
             .container { max-width: 100%; }
             .case-block { border: none; margin-bottom: 0; page-break-after: always; }
-            .case-header { border-bottom: 2px solid #000; }
+            .case-header { border-bottom: 2px solid #000; padding-left: 0; }
+            
+            /* Force all cases to open for print */
+            .case-block.collapsed .case-content { display: block !important; }
+            .case-block .case-content { display: block !important; }
+            
             .results-section { display: block !important; padding: 0; border: none; }
             .results-section:not(.calculated) { display: none !important; }
             .input-section { background: #fff; border: 1px solid #ccc; page-break-inside: avoid; }
@@ -322,7 +350,7 @@
 /* =========================================================
    SAVE / RESTORE / EXPORT / IMPORT
    ========================================================= */
-const STORAGE_KEY = 'shs_base_plate_designs_v2'; // bumped version for new inputs
+const STORAGE_KEY = 'shs_base_plate_designs_v3'; // bumped version for collapse state
 let autoSaveTimer = null;
 let statusTimeout = null;
 
@@ -353,7 +381,8 @@ function collectAllCases() {
             boltSize: $('boltSize').value,
             edgeDist: $('edgeDist').value,
             bk: $('bk').value, hk: $('hk').value, tk: $('tk').value,
-            calculated: document.getElementById('results_' + n).classList.contains('calculated')
+            calculated: document.getElementById('results_' + n).classList.contains('calculated'),
+            collapsed: block.classList.contains('collapsed') // Save collapse state
         });
     });
     return cases;
@@ -361,7 +390,7 @@ function collectAllCases() {
 
 function saveToLocalStorage(silent) {
     try {
-        const data = { version: 2, savedAt: new Date().toISOString(), cases: collectAllCases() };
+        const data = { version: 3, savedAt: new Date().toISOString(), cases: collectAllCases() };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         if (!silent) showToast('✅ All ' + data.cases.length + ' base plate case(s) saved.');
         return true;
@@ -395,12 +424,14 @@ function restoreFromData(casesData) {
         $('boltSize').value = cd.boltSize;
         $('edgeDist').value = cd.edgeDist;
         $('bk').value = cd.bk; $('hk').value = cd.hk; $('tk').value = cd.tk;
+        
         if (cd.calculated) calculateDesign(n);
+        if (cd.collapsed) document.getElementById('case-' + n).classList.add('collapsed');
     });
 }
 
 function exportJSON() {
-    const data = { version: 2, exportedAt: new Date().toISOString(), cases: collectAllCases() };
+    const data = { version: 3, exportedAt: new Date().toISOString(), cases: collectAllCases() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -578,79 +609,87 @@ function caseTemplate(n) {
     return `
     <div class="case-block" id="case-${n}">
         <div class="case-header">
-            <h2>Base Plate Design <span class="case-num">– Case ${n}</span></h2>
+            <!-- Clickable area to toggle collapse -->
+            <div class="case-header-left" onclick="toggleCase(${n})">
+                <div class="chevron-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <h2>Base Plate Design <span class="case-num">– Case ${n}</span></h2>
+            </div>
             <button class="btn btn-danger-outline btn-sm" onclick="removeCase(${n})">✖ Remove</button>
         </div>
 
-        <div class="case-body">
-            <div class="grid-inputs">
-                <div class="input-section">
-                    <h3>STAAD Pro Reactions</h3>
-                    <div class="input-group"><label>Axial Load, Pu (Y-axis) [kN]</label><input type="number" id="Pu_${n}" value="129.813" step="0.001"></div>
-                    <div class="input-group"><label>Major Moment, Mx (about X) [kNm]</label><input type="number" id="Mx_${n}" value="33.970" step="0.001"></div>
-                    <div class="input-group"><label>Minor Moment, Mz (about Z) [kNm]</label><input type="number" id="Mz_${n}" value="-0.042" step="0.001"></div>
-                    <div class="input-group"><label>Shear Force, Vz (Z-axis) [kN]</label><input type="number" id="Vz_${n}" value="254.751" step="0.001"></div>
-                    <div class="input-group"><label>Shear Force, Vx (X-axis) [kN]</label><input type="number" id="Vx_${n}" value="1.792" step="0.001"></div>
+        <div class="case-content">
+            <div class="case-body">
+                <div class="grid-inputs">
+                    <div class="input-section">
+                        <h3>STAAD Pro Reactions</h3>
+                        <div class="input-group"><label>Axial Load, Pu (Y-axis) [kN]</label><input type="number" id="Pu_${n}" value="129.813" step="0.001"></div>
+                        <div class="input-group"><label>Major Moment, Mx (about X) [kNm]</label><input type="number" id="Mx_${n}" value="33.970" step="0.001"></div>
+                        <div class="input-group"><label>Minor Moment, Mz (about Z) [kNm]</label><input type="number" id="Mz_${n}" value="-0.042" step="0.001"></div>
+                        <div class="input-group"><label>Shear Force, Vz (Z-axis) [kN]</label><input type="number" id="Vz_${n}" value="254.751" step="0.001"></div>
+                        <div class="input-group"><label>Shear Force, Vx (X-axis) [kN]</label><input type="number" id="Vx_${n}" value="1.792" step="0.001"></div>
+                    </div>
+
+                    <div class="input-section">
+                        <h3>Plate, Column & Pedestal Data</h3>
+                        <div class="input-group"><label>SHS Column Size (D) [mm]</label><input type="number" id="D_${n}" value="175"></div>
+                        <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t_${n}" value="8"></div>
+                        <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L_${n}" value="250"></div>
+                        <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B_${n}" value="250"></div>
+                        <div class="input-group" style="margin-top: 10px;"><label>RCC Pedestal Length, Lp [mm]</label><input type="number" id="Lp_${n}" value="400"></div>
+                        <div class="input-group"><label>RCC Pedestal Width, Bp [mm]</label><input type="number" id="Bp_${n}" value="400"></div>
+                        <hr>
+                        <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck_${n}" value="25"></div>
+                        <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy_${n}" value="250"></div>
+                    </div>
+
+                    <div class="input-section">
+                        <h3>Anchor & Shear Key Data</h3>
+                        <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts_${n}" value="6"></div>
+                        <div class="input-group">
+                            <label>Bolt Grade</label>
+                            <select id="boltGrade_${n}">
+                                <option value="400" selected>Class 4.6 (fub = 400 MPa)</option>
+                                <option value="800">Class 8.8 (fub = 800 MPa)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Proposed Bolt Size</label>
+                            <select id="boltSize_${n}">
+                                <option value="16" data-area="157">M16 (Area = 157 mm²)</option>
+                                <option value="20" data-area="245">M20 (Area = 245 mm²)</option>
+                                <option value="24" data-area="353" selected>M24 (Area = 353 mm²)</option>
+                                <option value="30" data-area="561">M30 (Area = 561 mm²)</option>
+                                <option value="36" data-area="817">M36 (Area = 817 mm²)</option>
+                            </select>
+                        </div>
+                        <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist_${n}" value="35"></div>
+                        <hr>
+                        <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk_${n}" value="100"></div>
+                        <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk_${n}" value="25"></div>
+                        <div class="input-group"><label>Shear Key Thickness, tk [mm]</label><input type="number" id="tk_${n}" value="30"></div>
+                    </div>
                 </div>
 
-                <div class="input-section">
-                    <h3>Plate, Column & Pedestal Data</h3>
-                    <div class="input-group"><label>SHS Column Size (D) [mm]</label><input type="number" id="D_${n}" value="175"></div>
-                    <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t_${n}" value="8"></div>
-                    <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L_${n}" value="250"></div>
-                    <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B_${n}" value="250"></div>
-                    <div class="input-group" style="margin-top: 10px;"><label>RCC Pedestal Length, Lp [mm]</label><input type="number" id="Lp_${n}" value="400"></div>
-                    <div class="input-group"><label>RCC Pedestal Width, Bp [mm]</label><input type="number" id="Bp_${n}" value="400"></div>
-                    <hr>
-                    <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck_${n}" value="25"></div>
-                    <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy_${n}" value="250"></div>
-                </div>
-
-                <div class="input-section">
-                    <h3>Anchor & Shear Key Data</h3>
-                    <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts_${n}" value="6"></div>
-                    <div class="input-group">
-                        <label>Bolt Grade</label>
-                        <select id="boltGrade_${n}">
-                            <option value="400" selected>Class 4.6 (fub = 400 MPa)</option>
-                            <option value="800">Class 8.8 (fub = 800 MPa)</option>
-                        </select>
-                    </div>
-                    <div class="input-group">
-                        <label>Proposed Bolt Size</label>
-                        <select id="boltSize_${n}">
-                            <option value="16" data-area="157">M16 (Area = 157 mm²)</option>
-                            <option value="20" data-area="245">M20 (Area = 245 mm²)</option>
-                            <option value="24" data-area="353" selected>M24 (Area = 353 mm²)</option>
-                            <option value="30" data-area="561">M30 (Area = 561 mm²)</option>
-                            <option value="36" data-area="817">M36 (Area = 817 mm²)</option>
-                        </select>
-                    </div>
-                    <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist_${n}" value="35"></div>
-                    <hr>
-                    <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk_${n}" value="100"></div>
-                    <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk_${n}" value="25"></div>
-                    <div class="input-group"><label>Shear Key Thickness, tk [mm]</label><input type="number" id="tk_${n}" value="30"></div>
+                <div class="case-actions-bottom">
+                    <button class="btn btn-primary" onclick="calculateDesign(${n})">Generate Design & Drawings</button>
                 </div>
             </div>
 
-            <div class="case-actions-bottom">
-                <button class="btn btn-primary" onclick="calculateDesign(${n})">Generate Design & Drawings</button>
-            </div>
-        </div>
+            <div class="results-section" id="results_${n}">
+                <div id="text-results_${n}"></div>
 
-        <div class="results-section" id="results_${n}">
-            <div id="text-results_${n}"></div>
-
-            <h2 style="margin-top: 30px;">Detailing: Plan & Section</h2>
-            <div class="drawing-container">
-                <div class="drawing-box">
-                    <h3>Plan View</h3>
-                    <div id="plan-svg_${n}"></div>
-                </div>
-                <div class="drawing-box">
-                    <h3>Section A-A</h3>
-                    <div id="section-svg_${n}"></div>
+                <h2 style="margin-top: 30px;">Detailing: Plan & Section</h2>
+                <div class="drawing-container">
+                    <div class="drawing-box">
+                        <h3>Plan View</h3>
+                        <div id="plan-svg_${n}"></div>
+                    </div>
+                    <div class="drawing-box">
+                        <h3>Section A-A</h3>
+                        <div id="section-svg_${n}"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -685,6 +724,12 @@ function renumberCases() {
         const numEl = el.querySelector('.case-num');
         if (numEl) numEl.textContent = '– Case ' + (i + 1);
     });
+}
+
+function toggleCase(n) {
+    const block = document.getElementById('case-' + n);
+    block.classList.toggle('collapsed');
+    autoSave(); // Remember the state
 }
 
 /* =========================================================
@@ -953,7 +998,6 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     $('text-results').innerHTML = html;
 
     /* ===== SVG DRAWINGS ===== */
-    // Include Pedestal dimensions in the maxDim calculation so it fits perfectly
     const maxDim = Math.max(L, B, bk, D, Lp, Bp) + 80;
     const viewBoxSize = maxDim;
     const s = 300 / maxDim;
@@ -984,34 +1028,31 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     /* --- PLAN VIEW --- */
     let planSvg = `<svg class="plan-svg" viewBox="0 0 ${viewBoxSize} ${viewBoxSize}" xmlns="http://www.w3.org/2000/svg" style="max-width: 320px; height: auto;">`;
     
-    // Center everything
     const plateX = (viewBoxSize - L*s) / 2;
     const plateY = (viewBoxSize - B*s) / 2;
-    
-    // Pedestal Centered under plate
     const pedX = (viewBoxSize - Lp*s) / 2;
     const pedY = (viewBoxSize - Bp*s) / 2;
 
-    // 1. Draw RCC Pedestal Outline (Background)
+    // RCC Pedestal Outline
     planSvg += `<rect x="${pedX}" y="${pedY}" width="${Lp*s}" height="${Bp*s}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>`;
     
-    // 2. Draw Base Plate
+    // Base Plate
     planSvg += `<rect x="${plateX}" y="${plateY}" width="${L*s}" height="${B*s}" fill="#f8fafc" stroke="#334155" stroke-width="2"/>`;
 
-    // 3. Draw Column
+    // Column
     const colX = plateX + (L*s - D*s)/2;
     const colY = plateY + (B*s - D*s)/2;
     planSvg += `<rect x="${colX}" y="${colY}" width="${D*s}" height="${D*s}" fill="#fff" stroke="#334155" stroke-width="2"/>`;
     planSvg += `<text x="${colX + (D*s)/2}" y="${colY + (D*s)/2}" text-anchor="middle" dominant-baseline="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">SHS ${D}x${D}</text>`;
 
-    // 4. Draw Shear Key
+    // Shear Key
     const keyW = bk * s;
     const keyTh = Math.max(tk*s, 8);
     const keyX = plateX + (L*s - keyW)/2;
     const keyY = plateY + (B*s - keyTh)/2;
     planSvg += `<rect x="${keyX}" y="${keyY}" width="${keyW}" height="${keyTh}" fill="rgba(220, 38, 38, 0.1)" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,4"/>`;
 
-    // 5. Draw Bolts
+    // Bolts
     const bolts = getBoltPositions(L, B, edgeDist);
     bolts.forEach(b => {
         let bx = plateX + b.x * s;
@@ -1020,20 +1061,13 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
         planSvg += `<circle cx="${bx}" cy="${by}" r="${r}" fill="#fff" stroke="#334155" stroke-width="1.5"/>`;
     });
 
-    // 6. Dimensions
-    // Plate L
+    // Dimensions
     planSvg += `<line x1="${plateX}" y1="${plateY - 12}" x2="${plateX + L*s}" y2="${plateY - 12}" stroke="#64748b" stroke-width="1"/>`;
     planSvg += `<text x="${plateX + L*s/2}" y="${plateY - 18}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Plate L = ${L}</text>`;
-    
-    // Plate B
     planSvg += `<line x1="${plateX - 12}" y1="${plateY}" x2="${plateX - 12}" y2="${plateY + B*s}" stroke="#64748b" stroke-width="1" />`;
     planSvg += `<text x="${plateX - 18}" y="${plateY + B*s/2}" text-anchor="middle" transform="rotate(-90 ${plateX - 18} ${plateY + B*s/2})" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Plate B = ${B}</text>`;
-
-    // Pedestal Lp
     planSvg += `<line x1="${pedX}" y1="${pedY + Bp*s + 12}" x2="${pedX + Lp*s}" y2="${pedY + Bp*s + 12}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>`;
     planSvg += `<text x="${pedX + Lp*s/2}" y="${pedY + Bp*s + 24}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#94a3b8;">Pedestal Lp = ${Lp}</text>`;
-
-    // Pedestal Bp
     planSvg += `<line x1="${pedX + Lp*s + 12}" y1="${pedY}" x2="${pedX + Lp*s + 12}" y2="${pedY + Bp*s}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>`;
     planSvg += `<text x="${pedX + Lp*s + 18}" y="${pedY + Bp*s/2}" text-anchor="middle" transform="rotate(90 ${pedX + Lp*s + 18} ${pedY + Bp*s/2})" style="font-size:11px; font-family:sans-serif; fill:#94a3b8;">Pedestal Bp = ${Bp}</text>`;
 
@@ -1053,11 +1087,10 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
 
     const boltEmbedVisual = Math.max(L_provided * s * 0.6, 120);
     const concHeight = boltEmbedVisual + 100;
-    // Use Pedestal Length (Lp) for the section view width
     const concWidth = Math.max(secPlateW, Lp * s); 
     const concX = (secSvgW - concWidth) / 2;
     
-    // Draw Pedestal Background
+    // Pedestal Background
     secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch-${n})" stroke="#94a3b8" stroke-width="2"/>`;
     secSvg += `<text x="${concX + concWidth/2}" y="${secOriginY + secPlateTh + (50*s) + concHeight/2}" text-anchor="middle" style="font-size:12px; font-family:sans-serif; fill:#64748b; opacity:0.6;">RCC PEDESTAL</text>`;
 
@@ -1114,6 +1147,12 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     const resultsEl = $('results');
     resultsEl.style.display = 'block';
     resultsEl.classList.add('calculated');
+    
+    // Ensure the case is expanded when calculating
+    const caseBlock = document.getElementById('case-' + n);
+    if (caseBlock.classList.contains('collapsed')) {
+        caseBlock.classList.remove('collapsed');
+    }
     
     // Scroll to results
     resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
