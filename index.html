@@ -34,10 +34,35 @@
             color: white; border: none; padding: 12px 20px; font-size: 1.1em; 
             border-radius: 5px; cursor: pointer; flex: 1; transition: background 0.3s;
         }
-        #calc-btn { background-color: var(--secondary); }
-        #calc-btn:hover { background-color: #2980b9; }
-        #print-btn { background-color: var(--primary); display: none; }
-        #print-btn:hover { background-color: #1a252f; }
+        .calc-btn { background-color: var(--secondary); }
+        .calc-btn:hover { background-color: #2980b9; }
+        .print-btn { background-color: var(--primary); display: none; }
+        .print-btn:hover { background-color: #1a252f; }
+
+        /* ===== NEW: Multi-case styles ===== */
+        .case-block {
+            border: 2px solid #e2e8ec;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            background: #fcfdfd;
+        }
+        .case-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--secondary);
+            margin-bottom: 15px; padding-bottom: 5px;
+        }
+        .case-header h2 {
+            margin: 0; border-bottom: none; padding-bottom: 0; font-size: 1.3em;
+        }
+        .remove-case-btn {
+            background-color: var(--fail); color: #fff;
+            padding: 6px 14px; font-size: 0.85em;
+            border-radius: 4px; flex: 0 0 auto;
+        }
+        .remove-case-btn:hover { background-color: #c0392b; }
+        #add-case-btn { background-color: var(--pass); }
+        #add-case-btn:hover { background-color: #1e8449; }
 
         .results-section { margin-top: 30px; display: none; }
         .step {
@@ -82,11 +107,13 @@
             body { background: #fff; padding: 0; margin: 0; font-size: 11px; }
             .container { box-shadow: none; max-width: 100%; padding: 0; }
             .grid-inputs, .btn-container, hr { display: none !important; }
+            .remove-case-btn, #add-case-btn { display: none !important; }
             
             h1 { font-size: 18pt; text-align: center; margin-bottom: 5px; border-bottom: none; }
             .print-subtitle { text-align: center; font-size: 12pt; margin-bottom: 20px; }
             
             .results-section { display: block !important; }
+            .results-section:not(.calculated) { display: none !important; }
             .step { page-break-inside: avoid; border: 1px solid #ccc; margin-bottom: 10px; background: #fff; }
             .formula-block { background: #fff; border: 1px solid #ccc; }
             .drawing-container { display: block; border: none; padding: 0; }
@@ -97,6 +124,10 @@
             .status-fail { color: #000; font-weight: bold; text-decoration: underline; }
             .status-warn { color: #000; font-style: italic; }
             .detail-box { border: 1px solid #000; background: #fff; color: #000; }
+
+            .case-block { border: none; padding: 0; margin-bottom: 0; background: #fff; }
+            .case-block + .case-block { page-break-before: always; }
+            .case-header { border-bottom: 1px solid #000; }
         }
         
         .print-header { display: none; }
@@ -115,78 +146,134 @@
     <h1 class="screen-title">SHS Base Plate Design & Detailing</h1>
     <p class="screen-title">As per <strong>IS 800:2007</strong> (Limit State Method)</p>
 
-    <div class="grid-inputs">
-        <div>
-            <h3>STAAD Pro Reactions</h3>
-            <div class="input-group"><label>Axial Load, Pu (Y-axis) [kN]</label><input type="number" id="Pu" value="129.813" step="0.001"></div>
-            <div class="input-group"><label>Major Moment, Mx (about X) [kNm]</label><input type="number" id="Mx" value="33.970" step="0.001"></div>
-            <div class="input-group"><label>Minor Moment, Mz (about Z) [kNm]</label><input type="number" id="Mz" value="-0.042" step="0.001"></div>
-            <div class="input-group"><label>Shear Force, Vz (Z-axis) [kN]</label><input type="number" id="Vz" value="254.751" step="0.001"></div>
-            <div class="input-group"><label>Shear Force, Vx (X-axis) [kN]</label><input type="number" id="Vx" value="1.792" step="0.001"></div>
-        </div>
+    <!-- ===== NEW: cases are injected here ===== -->
+    <div id="cases-container"></div>
 
-        <div>
-            <h3>Plate & Material Data</h3>
-            <div class="input-group"><label>SHS Size (D) [mm]</label><input type="number" id="D" value="175"></div>
-            <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t" value="8"></div>
-            <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L" value="250"></div>
-            <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B" value="250"></div>
-            <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck" value="25"></div>
-            <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy" value="250"></div>
-        </div>
-
-        <div>
-            <h3>Anchor & Shear Key Data</h3>
-            <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts" value="6"></div>
-            <div class="input-group">
-                <label>Bolt Grade</label>
-                <select id="boltGrade">
-                    <option value="400" selected>Class 4.6 (fub = 400 MPa)</option>
-                    <option value="800">Class 8.8 (fub = 800 MPa)</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label>Proposed Bolt Size</label>
-                <select id="boltSize">
-                    <option value="16" data-area="157">M16 (Area = 157 mm²)</option>
-                    <option value="20" data-area="245">M20 (Area = 245 mm²)</option>
-                    <option value="24" data-area="353" selected>M24 (Area = 353 mm²)</option>
-                    <option value="30" data-area="561">M30 (Area = 561 mm²)</option>
-                    <option value="36" data-area="817">M36 (Area = 817 mm²)</option>
-                </select>
-            </div>
-            <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist" value="35"></div>
-            <hr>
-            <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk" value="100"></div>
-            <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk" value="25"></div>
-            <div class="input-group"><label>Shear Key Thickness, tk [mm]</label><input type="number" id="tk" value="30"></div>
-        </div>
-    </div>
-
+    <!-- ===== NEW: add-case button ===== -->
     <div class="btn-container">
-        <button id="calc-btn" onclick="calculateDesign()">Run Design & Generate Drawings</button>
-        <button id="print-btn" onclick="window.print()">🖨️ Print / Save as PDF Report</button>
-    </div>
-
-    <div class="results-section" id="results">
-        <div id="text-results"></div>
-        
-        <h2>Detailing: Plan & Section</h2>
-        <div class="drawing-container">
-            <div class="drawing-box">
-                <h3>Plan View</h3>
-                <div id="plan-svg"></div>
-            </div>
-            <div class="drawing-box">
-                <h3>Section A-A</h3>
-                <div id="section-svg"></div>
-            </div>
-        </div>
+        <button id="add-case-btn" onclick="addCase()">➕ Add Another Base Plate Design Case</button>
     </div>
 </div>
 
 <script>
-function calculateDesign() {
+/* =========================================================
+   MULTI-CASE MANAGEMENT
+   ========================================================= */
+let caseCounter = 0;
+
+function caseTemplate(n) {
+    return `
+    <div class="case-block" id="case-${n}">
+        <div class="case-header">
+            <h2>Base Plate Design – Case <span class="case-num">${n}</span></h2>
+            <button class="remove-case-btn" onclick="removeCase(${n})">✖ Remove Case</button>
+        </div>
+
+        <div class="grid-inputs">
+            <div>
+                <h3>STAAD Pro Reactions</h3>
+                <div class="input-group"><label>Axial Load, Pu (Y-axis) [kN]</label><input type="number" id="Pu_${n}" value="129.813" step="0.001"></div>
+                <div class="input-group"><label>Major Moment, Mx (about X) [kNm]</label><input type="number" id="Mx_${n}" value="33.970" step="0.001"></div>
+                <div class="input-group"><label>Minor Moment, Mz (about Z) [kNm]</label><input type="number" id="Mz_${n}" value="-0.042" step="0.001"></div>
+                <div class="input-group"><label>Shear Force, Vz (Z-axis) [kN]</label><input type="number" id="Vz_${n}" value="254.751" step="0.001"></div>
+                <div class="input-group"><label>Shear Force, Vx (X-axis) [kN]</label><input type="number" id="Vx_${n}" value="1.792" step="0.001"></div>
+            </div>
+
+            <div>
+                <h3>Plate & Material Data</h3>
+                <div class="input-group"><label>SHS Size (D) [mm]</label><input type="number" id="D_${n}" value="175"></div>
+                <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t_${n}" value="8"></div>
+                <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L_${n}" value="250"></div>
+                <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B_${n}" value="250"></div>
+                <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck_${n}" value="25"></div>
+                <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy_${n}" value="250"></div>
+            </div>
+
+            <div>
+                <h3>Anchor & Shear Key Data</h3>
+                <div class="input-group"><label>Number of Bolts (2, 4, 6, 8)</label><input type="number" id="numBolts_${n}" value="6"></div>
+                <div class="input-group">
+                    <label>Bolt Grade</label>
+                    <select id="boltGrade_${n}">
+                        <option value="400" selected>Class 4.6 (fub = 400 MPa)</option>
+                        <option value="800">Class 8.8 (fub = 800 MPa)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Proposed Bolt Size</label>
+                    <select id="boltSize_${n}">
+                        <option value="16" data-area="157">M16 (Area = 157 mm²)</option>
+                        <option value="20" data-area="245">M20 (Area = 245 mm²)</option>
+                        <option value="24" data-area="353" selected>M24 (Area = 353 mm²)</option>
+                        <option value="30" data-area="561">M30 (Area = 561 mm²)</option>
+                        <option value="36" data-area="817">M36 (Area = 817 mm²)</option>
+                    </select>
+                </div>
+                <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist_${n}" value="35"></div>
+                <hr>
+                <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk_${n}" value="100"></div>
+                <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk_${n}" value="25"></div>
+                <div class="input-group"><label>Shear Key Thickness, tk [mm]</label><input type="number" id="tk_${n}" value="30"></div>
+            </div>
+        </div>
+
+        <div class="btn-container">
+            <button class="calc-btn" onclick="calculateDesign(${n})">Run Design & Generate Drawings</button>
+            <button class="print-btn" id="print-btn_${n}" onclick="window.print()">🖨️ Print / Save as PDF Report</button>
+        </div>
+
+        <div class="results-section" id="results_${n}">
+            <div id="text-results_${n}"></div>
+
+            <h2>Detailing: Plan & Section</h2>
+            <div class="drawing-container">
+                <div class="drawing-box">
+                    <h3>Plan View</h3>
+                    <div id="plan-svg_${n}"></div>
+                </div>
+                <div class="drawing-box">
+                    <h3>Section A-A</h3>
+                    <div id="section-svg_${n}"></div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
+function addCase() {
+    caseCounter++;
+    const container = document.getElementById('cases-container');
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = caseTemplate(caseCounter).trim();
+    container.appendChild(wrapper.firstElementChild);
+    renumberCases();
+    return caseCounter;
+}
+
+function removeCase(n) {
+    const blocks = document.querySelectorAll('.case-block');
+    if (blocks.length <= 1) {
+        alert('At least one base plate design case is required.');
+        return;
+    }
+    const el = document.getElementById('case-' + n);
+    if (el) el.remove();
+    renumberCases();
+}
+
+function renumberCases() {
+    document.querySelectorAll('.case-block').forEach((el, i) => {
+        const numEl = el.querySelector('.case-num');
+        if (numEl) numEl.textContent = i + 1;
+    });
+}
+
+/* =========================================================
+   DESIGN CALCULATION (per case, n = case index)
+   ========================================================= */
+function calculateDesign(n) {
+    const $ = (id) => document.getElementById(id + '_' + n);
+
     // Constants
     const gamma_m0 = 1.10;
     const gamma_mb = 1.25;
@@ -195,33 +282,33 @@ function calculateDesign() {
     const tau_bd = 1.4; // Design bond stress for M25 concrete (IS 456)
 
     // Get Inputs
-    const Pu_kN = parseFloat(document.getElementById('Pu').value);
-    const Mx_kNm = parseFloat(document.getElementById('Mx').value);
-    const Mz_kNm = parseFloat(document.getElementById('Mz').value);
-    const Vz_kN = parseFloat(document.getElementById('Vz').value);
-    const Vx_kN = parseFloat(document.getElementById('Vx').value);
+    const Pu_kN = parseFloat($('Pu').value);
+    const Mx_kNm = parseFloat($('Mx').value);
+    const Mz_kNm = parseFloat($('Mz').value);
+    const Vz_kN = parseFloat($('Vz').value);
+    const Vx_kN = parseFloat($('Vx').value);
     
-    const D = parseFloat(document.getElementById('D').value);
-    const t_col = parseFloat(document.getElementById('t').value);
-    const L = parseFloat(document.getElementById('L').value);
-    const B = parseFloat(document.getElementById('B').value);
-    const fck = parseFloat(document.getElementById('fck').value);
-    const fy = parseFloat(document.getElementById('fy').value);
+    const D = parseFloat($('D').value);
+    const t_col = parseFloat($('t').value);
+    const L = parseFloat($('L').value);
+    const B = parseFloat($('B').value);
+    const fck = parseFloat($('fck').value);
+    const fy = parseFloat($('fy').value);
 
-    const numBolts = parseInt(document.getElementById('numBolts').value);
-    const boltSizeEl = document.getElementById('boltSize');
+    const numBolts = parseInt($('numBolts').value);
+    const boltSizeEl = $('boltSize');
     const boltD = parseFloat(boltSizeEl.value);
     const Anb = parseFloat(boltSizeEl.options[boltSizeEl.selectedIndex].getAttribute('data-area'));
     const boltName = boltSizeEl.options[boltSizeEl.selectedIndex].text.split(' ')[0];
     
-    const boltGradeEl = document.getElementById('boltGrade');
+    const boltGradeEl = $('boltGrade');
     const fub = parseFloat(boltGradeEl.value);
     const boltGradeName = boltGradeEl.options[boltGradeEl.selectedIndex].text;
     
-    const edgeDist = parseFloat(document.getElementById('edgeDist').value);
-    const bk = parseFloat(document.getElementById('bk').value);
-    const hk = parseFloat(document.getElementById('hk').value);
-    const tk = parseFloat(document.getElementById('tk').value);
+    const edgeDist = parseFloat($('edgeDist').value);
+    const bk = parseFloat($('bk').value);
+    const hk = parseFloat($('hk').value);
+    const tk = parseFloat($('tk').value);
 
     // Convert to N and Nmm
     const Pu = Pu_kN * 1000;
@@ -258,7 +345,7 @@ function calculateDesign() {
     let t_provided = Math.ceil(Math.max(t_req_is, t_col)); 
 
     // ==========================================
-    // STEP 3: ANCHOR BOLTS
+    // STEP 3: ANCHOR BOLTS & DETAILING CHECKS
     // ==========================================
     const uplift = p_min < 0;
     let uplift_force = 0;
@@ -280,7 +367,24 @@ function calculateDesign() {
         interaction_pass = interaction_val <= 1.0;
     }
 
-    // Calculate Embedment Length
+    // --- Bolt Spacing & Edge Distance Checks (IS 800 Cl. 10.2) ---
+    const minPitch = 2.5 * boltD; // Cl 10.2.2
+    const minEdge = 1.5 * (boltD + 2); // Cl 10.2.4 (assuming hole dia = d + 2)
+    
+    const pitchX = L - 2 * edgeDist;
+    const pitchY = B - 2 * edgeDist;
+    const pitchX_pass = pitchX >= minPitch;
+    const pitchY_pass = pitchY >= minPitch;
+    const edge_pass = edgeDist >= minEdge;
+    
+    let midPitch_pass = true;
+    let midPitchVal = 0;
+    if (numBolts >= 6) {
+        midPitchVal = pitchX / 2;
+        midPitch_pass = midPitchVal >= minPitch;
+    }
+
+    // --- Embedment Length ---
     let L_bond = 0;
     if (Tu_bolt > 0) {
         L_bond = Tu_bolt / (Math.PI * boltD * tau_bd);
@@ -290,15 +394,11 @@ function calculateDesign() {
     const governing_reason = L_bond > L_min ? "Bond Stress Demand" : "Minimum 20d Rule";
 
     // ==========================================
-    // STEP 4: SHEAR KEY (Corrected Math)
+    // STEP 4: SHEAR KEY
     // ==========================================
     const V_friction = (mu * Pu) / 1000; // kN
     const V_res_kN = V_res / 1000;
-    
-    // Explicitly show the raw subtraction
     const raw_Vkey = V_res_kN - V_friction; 
-    
-    // Design force is 0 if friction is greater than applied shear
     const V_key_demand = Math.max(0, raw_Vkey); 
     
     const key_required = V_key_demand > 0;
@@ -393,6 +493,16 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
         <p>Tension Check: ${(Tu_bolt/1000).toFixed(2)} ≤ ${(T_nd/1000).toFixed(2)} <span class="${tension_pass ? 'status-pass' : 'status-fail'}">(${tension_pass ? 'PASS' : 'FAIL'})</span></p>
         <p>Shear Check: ${(Vu_bolt/1000).toFixed(2)} ≤ ${(V_nd/1000).toFixed(2)} <span class="${shear_pass ? 'status-pass' : 'status-fail'}">(${shear_pass ? 'PASS' : 'FAIL'})</span></p>
         ${uplift ? `<p>Interaction Check: (Tu/Tnd)² + (Vu/Vnd)² = (${(Tu_bolt/T_nd).toFixed(3)})² + (${(Vu_bolt/V_nd).toFixed(3)})² = <strong>${interaction_val.toFixed(3)}</strong> <span class="${interaction_pass ? 'status-pass' : 'status-fail'}">(${interaction_pass ? 'PASS' : 'FAIL'})</span></p>` : ''}
+
+        <h4>Bolt Spacing & Detailing Checks (IS 800 Cl. 10.2)</h4>
+        <div class="formula-block">
+<span class="calc-line">Minimum Bolt-to-Bolt Distance (Pitch) = 2.5d = 2.5 × ${boltD} = <strong>${minPitch.toFixed(1)} mm</strong></span>
+<span class="calc-line">Provided Pitch along L = L - 2×edge = ${L} - ${2*edgeDist} = ${pitchX.toFixed(1)} mm <span class="${pitchX_pass ? 'status-pass' : 'status-fail'}">(${pitchX_pass ? 'PASS' : 'FAIL'})</span></span>
+<span class="calc-line">Provided Pitch along B = B - 2×edge = ${B} - ${2*edgeDist} = ${pitchY.toFixed(1)} mm <span class="${pitchY_pass ? 'status-pass' : 'status-fail'}">(${pitchY_pass ? 'PASS' : 'FAIL'})</span></span>
+${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFixed(1)} mm <span class="${midPitch_pass ? 'status-pass' : 'status-fail'}">(${midPitch_pass ? 'PASS' : 'FAIL'})</span></span>` : ''}
+<span class="calc-line" style="margin-top: 5px;">Minimum Edge Distance = 1.5 × (d+2) = 1.5 × (${boltD+2}) = <strong>${minEdge.toFixed(1)} mm</strong></span>
+<span class="calc-line">Provided Edge Distance = ${edgeDist} mm <span class="${edge_pass ? 'status-pass' : 'status-fail'}">(${edge_pass ? 'PASS' : 'FAIL'})</span></span>
+        </div>
         
         <h4>Embedment Length Calculation</h4>
         <div class="formula-block">
@@ -415,7 +525,6 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
         
         ${!key_required ? `
         <p class="status-pass" style="font-size: 1.1em; margin-bottom: 15px;">✔ Friction alone is sufficient (Negative net shear). Shear Key is NOT required by calculation.</p>
-        <p class="status-warn" style="font-size: 0.9em; margin-bottom: 15px;">⚠ Note: The calculations below use Vkey = 0. However, a nominal shear key is still recommended for erection stability and robustness.</p>
         ` : ''}
 
         <div class="formula-block">
@@ -447,7 +556,7 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
         <p>Status: <span class="${weld_pass ? 'status-pass' : 'status-fail'}">${weld_pass ? 'PASS' : 'FAIL - Increase weld size'}</span></p>
     </div>
     `;
-    document.getElementById('text-results').innerHTML = html;
+    $('text-results').innerHTML = html;
 
     // ---------------------------------------------------------
     // ADVANCED SVG DRAWING GENERATOR
@@ -516,7 +625,7 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     planSvg += `<line x1="${plateX - 15}" y1="${plateY}" x2="${plateX - 15}" y2="${plateY + B*s}" stroke="black" />`;
     planSvg += `<text x="${plateX - 20}" y="${plateY + B*s/2}" text-anchor="middle" transform="rotate(-90 ${plateX - 20} ${plateY + B*s/2})" class="dim-text">${B} mm</text>`;
     planSvg += `</svg>`;
-    document.getElementById('plan-svg').innerHTML = planSvg;
+    $('plan-svg').innerHTML = planSvg;
 
     // --- 2. SECTION VIEW SVG ---
     const secSvgW = 600;
@@ -527,13 +636,13 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     const secOriginY = 100; 
     
     let secSvg = `<svg width="100%" height="100%" viewBox="0 0 ${secSvgW} ${secSvgH}">`;
-    secSvg += `<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#999" stroke-width="1" /></pattern></defs>`;
+    secSvg += `<defs><pattern id="hatch-${n}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#999" stroke-width="1" /></pattern></defs>`;
     
     const boltEmbedVisual = Math.max(L_provided * s * 0.6, 120); 
     const concHeight = boltEmbedVisual + 100;
     const concWidth = Math.max(secPlateW + 100, 400);
     const concX = (secSvgW - concWidth) / 2;
-    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch)" stroke="black"/>`;
+    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch-${n})" stroke="black"/>`;
     
     secSvg += `<rect x="${secOriginX}" y="${secOriginY + secPlateTh}" width="${secPlateW}" height="${50*s}" fill="#ddd" stroke="black" stroke-dasharray="3,3"/>`;
     secSvg += `<rect x="${secOriginX}" y="${secOriginY}" width="${secPlateW}" height="${secPlateTh}" fill="#2c3e50" stroke="black" stroke-width="2"/>`;
@@ -576,12 +685,19 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
     secSvg += `<line x1="${secOriginX}" y1="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 20}" x2="${secOriginX + secPlateW}" y2="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 20}" stroke="black"/>`;
     secSvg += `<text x="${secOriginX + secPlateW/2}" y="${secOriginY + secPlateTh + (50*s) + Math.max(secKeyH, boltEmbedVisual) + 35}" text-anchor="middle" class="dim-text">L = ${L} mm</text>`;
     secSvg += `</svg>`;
-    document.getElementById('section-svg').innerHTML = secSvg;
+    $('section-svg').innerHTML = secSvg;
 
-    document.getElementById('results').style.display = 'block';
-    document.getElementById('print-btn').style.display = 'block';
+    const resultsEl = $('results');
+    resultsEl.style.display = 'block';
+    resultsEl.classList.add('calculated');
+    $('print-btn').style.display = 'block';
 }
-window.onload = calculateDesign;
+
+/* Initialise with the first case */
+window.onload = function () {
+    const firstId = addCase();
+    calculateDesign(firstId);
+};
 </script>
 
 </body>
