@@ -57,6 +57,7 @@
         
         .status-pass { color: var(--pass); font-weight: bold; }
         .status-fail { color: var(--fail); font-weight: bold; }
+        .status-warn { color: var(--warn); font-weight: bold; }
         .detail-box { background: #e8f4f8; border: 1px solid #bce8f1; padding: 15px; border-radius: 5px; margin-top: 10px; }
         
         /* Drawing Container Styles */
@@ -94,6 +95,7 @@
             
             .status-pass { color: #000; font-weight: bold; border-bottom: 1px solid #000; }
             .status-fail { color: #000; font-weight: bold; text-decoration: underline; }
+            .status-warn { color: #000; font-style: italic; }
             .detail-box { border: 1px solid #000; background: #fff; color: #000; }
         }
         
@@ -155,8 +157,8 @@
             </div>
             <div class="input-group"><label>Bolt Edge Distance [mm]</label><input type="number" id="edgeDist" value="35"></div>
             <hr>
-            <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk" value="300"></div>
-            <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk" value="150"></div>
+            <div class="input-group"><label>Shear Key Width, bk [mm]</label><input type="number" id="bk" value="100"></div>
+            <div class="input-group"><label>Shear Key Depth, hk [mm]</label><input type="number" id="hk" value="25"></div>
             <div class="input-group"><label>Shear Key Thickness, tk [mm]</label><input type="number" id="tk" value="30"></div>
         </div>
     </div>
@@ -190,7 +192,7 @@ function calculateDesign() {
     const gamma_mb = 1.25;
     const gamma_mw = 1.25;
     const mu = 0.45;
-    const tau_bd = 1.4; // Design bond stress for M25 concrete (IS 456) - conservative for plain/undeformed
+    const tau_bd = 1.4; // Design bond stress for M25 concrete (IS 456)
 
     // Get Inputs
     const Pu_kN = parseFloat(document.getElementById('Pu').value);
@@ -288,15 +290,23 @@ function calculateDesign() {
     const governing_reason = L_bond > L_min ? "Bond Stress Demand" : "Minimum 20d Rule";
 
     // ==========================================
-    // STEP 4: SHEAR KEY
+    // STEP 4: SHEAR KEY (Corrected Math)
     // ==========================================
     const V_friction = (mu * Pu) / 1000; // kN
-    const V_key_demand = Math.max(0, (V_res / 1000) - V_friction); // kN
-    const sigma_b = (V_key_demand * 1000) / (bk * hk); // MPa
-    const M_key = sigma_b * bk * Math.pow(hk, 2) / 2; // Nmm
-    const Z_key = (bk * Math.pow(tk, 2)) / 6; // mm3
-    const f_b_key = M_key / Z_key; // MPa
-    const tk_req_exact = Math.sqrt((6 * M_key) / (bk * (fy/gamma_m0)));
+    const V_res_kN = V_res / 1000;
+    
+    // Explicitly show the raw subtraction
+    const raw_Vkey = V_res_kN - V_friction; 
+    
+    // Design force is 0 if friction is greater than applied shear
+    const V_key_demand = Math.max(0, raw_Vkey); 
+    
+    const key_required = V_key_demand > 0;
+    const sigma_b = key_required ? (V_key_demand * 1000) / (bk * hk) : 0;
+    const M_key = key_required ? sigma_b * bk * Math.pow(hk, 2) / 2 : 0;
+    const Z_key = (bk * Math.pow(tk, 2)) / 6;
+    const f_b_key = M_key / Z_key;
+    const tk_req_exact = key_required ? Math.sqrt((6 * M_key) / (bk * (fy/gamma_m0))) : 0;
     const key_bending_pass = tk >= tk_req_exact;
 
     // ==========================================
@@ -399,9 +409,19 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
         <h3>Step 4: Shear Key Design (IS 800 Cl. 7.4.1)</h3>
         <div class="formula-block">
 <span class="calc-line">Friction Resistance (Vf) = μ × Pu = 0.45 × ${Pu_kN} = ${V_friction.toFixed(2)} kN</span>
-<span class="calc-line">Design Shear for Key (Vkey) = Vres - Vf = ${(V_res/1000).toFixed(2)} - ${V_friction.toFixed(2)} = <strong>${V_key_demand.toFixed(2)} kN</strong></span>
+<span class="calc-line">Design Shear (Vres) = ${V_res_kN.toFixed(2)} kN</span>
+<span class="calc-line">Net Shear on Key (Vkey_raw) = Vres - Vf = ${V_res_kN.toFixed(2)} - ${V_friction.toFixed(2)} = <strong>${raw_Vkey.toFixed(2)} kN</strong></span>
+        </div>
+        
+        ${!key_required ? `
+        <p class="status-pass" style="font-size: 1.1em; margin-bottom: 15px;">✔ Friction alone is sufficient (Negative net shear). Shear Key is NOT required by calculation.</p>
+        <p class="status-warn" style="font-size: 0.9em; margin-bottom: 15px;">⚠ Note: The calculations below use Vkey = 0. However, a nominal shear key is still recommended for erection stability and robustness.</p>
+        ` : ''}
+
+        <div class="formula-block">
+<span class="calc-line">Design Force for Key (Vkey) = max(0, Vkey_raw) = <strong>${V_key_demand.toFixed(2)} kN</strong></span>
 <span class="calc-line">Bearing Area = bk × hk = ${bk} × ${hk} = ${(bk*hk).toFixed(0)} mm²</span>
-<span class="calc-line">Bearing Stress (σb) = Vkey / Area = ${(V_key_demand*1000).toFixed(0)} / ${(bk*hk).toFixed(0)} = ${sigma_b.toFixed(2)} MPa</span>
+<span class="calc-line">Bearing Stress (σb) = Vkey / Area = ${(V_key_demand*1000).toFixed(0)} / ${(bk*hk).toFixed(0)} = <strong>${sigma_b.toFixed(2)} MPa</strong></span>
         </div>
         <div class="formula-block">
 <span class="calc-line">Bending Moment (M) = σb × bk × hk² / 2 = ${sigma_b.toFixed(2)} × ${bk} × ${hk}² / 2 = ${M_key.toExponential(3)} Nmm</span>
