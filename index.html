@@ -39,9 +39,42 @@
             max-width: 1280px; margin: auto;
         }
 
+        /* ===== Project Name Header ===== */
+        .project-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border-light);
+        }
+        .project-header label {
+            font-size: 0.85rem; letter-spacing: 0.05em; font-weight: 600; 
+            color: var(--text-muted); margin-bottom: 8px; display: block; 
+            text-transform: uppercase;
+        }
+        .project-name-input {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 4px 0;
+            width: 100%;
+            font-family: inherit;
+            transition: border-color 0.2s ease;
+        }
+        .project-name-input:focus {
+            outline: none;
+            border-bottom-color: var(--border-focus);
+        }
+        .project-name-input::placeholder {
+            color: #cbd5e1;
+            font-weight: 400;
+            font-style: italic;
+        }
+
         /* ===== Header & Typography ===== */
         h1, h2, h3, h4 { color: var(--text-main); margin-top: 0; font-weight: 600; }
-        h1 { font-size: 1.6rem; margin-bottom: 5px; letter-spacing: -0.02em; }
+        h1 { font-size: 1.4rem; margin-bottom: 5px; letter-spacing: -0.02em; }
         .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px; }
 
         /* ===== Top Toolbar ===== */
@@ -239,7 +272,7 @@
             display: flex; justify-content: flex-end; gap: 12px;
         }
 
-        .summary-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .summary-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 20px; }
         .summary-table th, .summary-table td { border: 1px solid var(--border-light); padding: 12px 16px; text-align: left; }
         .summary-table th { background: var(--bg-section); font-weight: 600; color: var(--text-muted); }
         .summary-table tr:hover { background: #f8fafc; }
@@ -260,6 +293,16 @@
             body { background: #fff; padding: 0; }
             .toolbar, .cases-header, .case-actions-bottom, .remove-case-btn, .btn, .modal-footer, .chevron-icon { display: none !important; }
             .container { max-width: 100%; }
+            
+            /* Project Name Print Styling */
+            .project-header { border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px; }
+            .project-header label { display: none; }
+            .project-name-input { 
+                font-size: 24pt; text-align: center; 
+                border: none; outline: none; padding: 0; 
+                color: #000; font-weight: bold; -webkit-appearance: none;
+            }
+
             .case-block { border: none; margin-bottom: 0; page-break-after: always; }
             .case-header { border-bottom: 2px solid #000; padding-left: 0; }
             
@@ -283,12 +326,11 @@
             .modal-content { box-shadow: none; max-height: none; border: none; }
             .modal-header { border-bottom: 2px solid #000; padding: 0 0 10px 0; }
             .modal-body { padding: 20px 0; overflow: visible; }
-            .summary-table th, .summary-table td { border: 1px solid #000; }
+            .summary-table { page-break-inside: avoid; margin-bottom: 30px; }
+            .summary-table th, .summary-table td { border: 1px solid #000; padding: 10px; }
             .summary-table th { background: #eee; }
             body.printing-summary .case-block { display: none !important; }
-            body.printing-summary .container > h1, 
-            body.printing-summary .container > .subtitle,
-            body.printing-summary .toolbar,
+            body.printing-summary .container > .toolbar,
             body.printing-summary .cases-header { display: none !important; }
         }
 
@@ -300,6 +342,13 @@
 <body>
 
 <div class="container">
+    
+    <!-- Editable Project Title -->
+    <div class="project-header">
+        <label>Project Name</label>
+        <input type="text" id="projectName" class="project-name-input" placeholder="Enter Project Name..." value="">
+    </div>
+
     <!-- Header -->
     <h1>SHS Base Plate Design & Detailing</h1>
     <p class="subtitle">As per <strong>IS 800:2007</strong> (Limit State Method)</p>
@@ -331,7 +380,7 @@
 <div id="summary-modal" class="modal-overlay">
     <div class="modal-content">
         <div class="modal-header">
-            <h2>Design Summary - All Cases</h2>
+            <h2>Design Summary - Grouped by Thickness</h2>
             <button class="btn btn-outline btn-sm" onclick="closeSummary()">✖ Close</button>
         </div>
         <div class="modal-body" id="summary-content">
@@ -350,7 +399,7 @@
 /* =========================================================
    SAVE / RESTORE / EXPORT / IMPORT
    ========================================================= */
-const STORAGE_KEY = 'shs_base_plate_designs_v3'; // bumped version for collapse state
+const STORAGE_KEY = 'shs_base_plate_designs_v5';
 let autoSaveTimer = null;
 let statusTimeout = null;
 
@@ -382,7 +431,7 @@ function collectAllCases() {
             edgeDist: $('edgeDist').value,
             bk: $('bk').value, hk: $('hk').value, tk: $('tk').value,
             calculated: document.getElementById('results_' + n).classList.contains('calculated'),
-            collapsed: block.classList.contains('collapsed') // Save collapse state
+            collapsed: block.classList.contains('collapsed')
         });
     });
     return cases;
@@ -390,7 +439,12 @@ function collectAllCases() {
 
 function saveToLocalStorage(silent) {
     try {
-        const data = { version: 3, savedAt: new Date().toISOString(), cases: collectAllCases() };
+        const data = { 
+            version: 5, 
+            savedAt: new Date().toISOString(), 
+            projectName: document.getElementById('projectName').value,
+            cases: collectAllCases() 
+        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         if (!silent) showToast('✅ All ' + data.cases.length + ' base plate case(s) saved.');
         return true;
@@ -405,11 +459,17 @@ function autoSave() {
     autoSaveTimer = setTimeout(() => { saveToLocalStorage(true); }, 600);
 }
 
-function restoreFromData(casesData) {
+function restoreFromData(data) {
     clearTimeout(autoSaveTimer);
+    if (data.projectName !== undefined) {
+        document.getElementById('projectName').value = data.projectName;
+    }
+    
     const container = document.getElementById('cases-container');
     container.innerHTML = '';
     caseCounter = 0;
+    
+    const casesData = data.cases || data;
     casesData.forEach((cd) => {
         const n = addCase();
         const $ = (id) => document.getElementById(id + '_' + n);
@@ -431,7 +491,12 @@ function restoreFromData(casesData) {
 }
 
 function exportJSON() {
-    const data = { version: 3, exportedAt: new Date().toISOString(), cases: collectAllCases() };
+    const data = { 
+        version: 5, 
+        exportedAt: new Date().toISOString(), 
+        projectName: document.getElementById('projectName').value,
+        cases: collectAllCases() 
+    };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -456,12 +521,12 @@ function importJSON() {
         reader.onload = (ev) => {
             try {
                 const data = JSON.parse(ev.target.result);
-                if (!data.cases || !Array.isArray(data.cases) || data.cases.length === 0) {
-                    throw new Error('No cases found in file');
+                if (!data.cases && !Array.isArray(data)) {
+                    throw new Error('Invalid file format');
                 }
-                restoreFromData(data.cases);
+                restoreFromData(data);
                 saveToLocalStorage(true);
-                showToast('✅ Imported ' + data.cases.length + ' case(s) successfully.');
+                showToast('✅ Imported data successfully.');
             } catch (err) {
                 showToast('❌ Import failed: ' + err.message, true);
             }
@@ -475,33 +540,24 @@ function setupAutoSave() {
     const container = document.getElementById('cases-container');
     container.addEventListener('input', autoSave);
     container.addEventListener('change', autoSave);
+    
+    // Auto-save project name as you type
+    document.getElementById('projectName').addEventListener('input', autoSave);
 }
 
 /* =========================================================
-   SUMMARY MODAL LOGIC
+   SUMMARY MODAL LOGIC (GROUPED BY THICKNESS)
    ========================================================= */
 function openSummary() {
     const blocks = document.querySelectorAll('.case-block');
     if (blocks.length === 0) return;
 
-    let html = `<table class="summary-table">
-        <thead>
-            <tr>
-                <th>Case</th>
-                <th>Base Plate (L × B × t)</th>
-                <th>Anchor Bolts (Size, Grade, Embedment)</th>
-                <th>Shear Key (W × D × T)</th>
-                <th>Fillet Weld</th>
-            </tr>
-        </thead>
-        <tbody>`;
-
+    let rawData = [];
     blocks.forEach((block, idx) => {
         const n = parseInt(block.id.replace('case-', ''), 10);
         const $ = (id) => document.getElementById(id + '_' + n);
         if (!$('Pu')) return; 
 
-        // Extract inputs
         const Pu_kN = parseFloat($('Pu').value) || 0;
         const Mx_kNm = parseFloat($('Mx').value) || 0;
         const Mz_kNm = parseFloat($('Mz').value) || 0;
@@ -527,7 +583,6 @@ function openSummary() {
         const hk = parseFloat($('hk').value) || 0;
         const tk = parseFloat($('tk').value) || 0;
 
-        // Recalculate critical summary parameters
         const Pu = Pu_kN * 1000;
         const Mx = Mx_kNm * 1e6;
         const Mz = Mz_kNm * 1e6;
@@ -553,7 +608,12 @@ function openSummary() {
 
         const uplift = p_min < 0;
         let uplift_force = 0;
-        if (uplift) uplift_force = 0.5 * Math.abs(p_min) * A / 1000;
+        
+        if (uplift) {
+            // Standard conservative calculation for uplift force
+            uplift_force = (0.5 * Math.abs(p_min) * A) / 1000; // kN
+        }
+        
         const Tu_bolt = uplift ? (uplift_force * 1000) / numBolts : 0;
         let L_bond = 0;
         if (Tu_bolt > 0) {
@@ -569,21 +629,83 @@ function openSummary() {
         const V_key_demand = Math.max(0, raw_Vkey); 
         const key_required = V_key_demand > 0;
 
-        // Build Table Row
-        html += `<tr>
-            <td><strong>Case ${idx + 1}</strong></td>
-            <td>${L} × ${B} × ${t_provided} mm<br>
-                <span style="font-size:0.85em; color:#64748b;">(Rests on ${Lp} × ${Bp} pedestal)</span>
-            </td>
-            <td>${numBolts} Nos - ${boltName}<br>
-                <span style="font-size:0.85em; color:#64748b;">(${boltGradeName}, Ld = ${L_provided} mm)</span>
-            </td>
-            <td>${key_required ? `${bk} W × ${hk} D × ${tk} T mm` : '<span style="color:#64748b;">Not Required</span>'}</td>
-            <td>8 mm Fillet</td>
-        </tr>`;
+        rawData.push({
+            caseNo: idx + 1,
+            L, B, t_provided, Lp, Bp,
+            numBolts, boltName, boltGradeName, L_provided,
+            bk, hk, tk, key_required
+        });
     });
 
-    html += `</tbody></table>`;
+    rawData.sort((a, b) => a.t_provided - b.t_provided);
+
+    let groups = [];
+    let currentGroup = null;
+    const tolerance = 3;
+
+    rawData.forEach(d => {
+        if (!currentGroup) {
+            currentGroup = { rangeLabel: `${d.t_provided} mm`, minT: d.t_provided, maxT: d.t_provided, items: [d] };
+            groups.push(currentGroup);
+        } else {
+            if (Math.abs(d.t_provided - currentGroup.minT) <= tolerance) {
+                currentGroup.items.push(d);
+                currentGroup.maxT = d.t_provided;
+                if (currentGroup.minT !== currentGroup.maxT) {
+                    currentGroup.rangeLabel = `${currentGroup.minT} - ${currentGroup.maxT} mm`;
+                }
+            } else {
+                currentGroup = { rangeLabel: `${d.t_provided} mm`, minT: d.t_provided, maxT: d.t_provided, items: [d] };
+                groups.push(currentGroup);
+            }
+        }
+    });
+
+    const projName = document.getElementById('projectName').value;
+    let html = '';
+    
+    if (projName.trim() !== '') {
+        html += `<div style="margin-bottom: 24px;"><strong style="font-size:1.4rem; color:#1e293b;">Project: ${projName}</strong></div>`;
+    }
+    
+    html += `<p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">
+        Plates are grouped by similarity in required thickness (tolerance: ±${tolerance}mm) for optimized fabrication.
+    </p>`;
+
+    groups.forEach((group, gIndex) => {
+        html += `<h3 style="margin-top: 30px; margin-bottom: 12px; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">
+            Group ${gIndex + 1}: ${group.rangeLabel} Thickness
+        </h3>`;
+        
+        html += `<table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Case</th>
+                    <th>Base Plate (L × B × t)</th>
+                    <th>Anchor Bolts (Size, Grade, Embedment)</th>
+                    <th>Shear Key (W × D × T)</th>
+                    <th>Fillet Weld</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+        group.items.forEach(d => {
+            html += `<tr>
+                <td><strong>Case ${d.caseNo}</strong></td>
+                <td>${d.L} × ${d.B} × ${d.t_provided} mm<br>
+                    <span style="font-size:0.85em; color:#64748b;">(Rests on ${d.Lp} × ${d.Bp} pedestal)</span>
+                </td>
+                <td>${d.numBolts} Nos - ${d.boltName}<br>
+                    <span style="font-size:0.85em; color:#64748b;">(${d.boltGradeName}, Ld = ${d.L_provided} mm)</span>
+                </td>
+                <td>${d.key_required ? `${d.bk} W × ${d.hk} D × ${d.tk} T mm` : '<span style="color:#64748b;">Not Required</span>'}</td>
+                <td>8 mm Fillet</td>
+            </tr>`;
+        });
+
+        html += `</tbody></table>`;
+    });
+
     document.getElementById('summary-content').innerHTML = html;
     document.getElementById('summary-modal').classList.add('show');
 }
@@ -609,7 +731,6 @@ function caseTemplate(n) {
     return `
     <div class="case-block" id="case-${n}">
         <div class="case-header">
-            <!-- Clickable area to toggle collapse -->
             <div class="case-header-left" onclick="toggleCase(${n})">
                 <div class="chevron-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -729,7 +850,7 @@ function renumberCases() {
 function toggleCase(n) {
     const block = document.getElementById('case-' + n);
     block.classList.toggle('collapsed');
-    autoSave(); // Remember the state
+    autoSave();
 }
 
 /* =========================================================
@@ -803,8 +924,13 @@ function calculateDesign(n) {
 
     const uplift = p_min < 0;
     let uplift_force = 0;
-    if (uplift) uplift_force = 0.5 * Math.abs(p_min) * A / 1000;
-    const Tu_bolt = uplift ? (uplift_force * 1000) / numBolts : 0;
+    
+    // Standard conservative calculation for uplift (pull-out) force
+    if (uplift) {
+        uplift_force = (0.5 * Math.abs(p_min) * A) / 1000; // kN
+    }
+    
+    const Tu_bolt = uplift ? (uplift_force * 1000) / numBolts : 0; // N per bolt
 
     const V_res = Math.sqrt(Math.pow(Vx, 2) + Math.pow(Vz, 2));
     const Vu_bolt = V_res / numBolts;
@@ -843,7 +969,7 @@ function calculateDesign(n) {
     }
     const L_min = Math.max(300, 20 * boltD);
     const L_provided = Math.ceil(Math.max(L_bond, L_min));
-    const governing_reason = L_bond > L_min ? "Bond Stress Demand" : "Minimum 20d Rule";
+    const governing_reason = L_bond > L_min ? "Bond Stress Demand (Pull-out)" : "Minimum 20d Rule";
 
     const V_friction = (mu * Pu) / 1000;
     const V_res_kN = V_res / 1000;
@@ -918,11 +1044,13 @@ function calculateDesign(n) {
     </div>
 
     <div class="step">
-        <h3>Step 3: Anchor Bolt Design (IS 800 Cl. 10.3)</h3>
+        <h3>Step 3: Anchor Bolt & Pull-Out (Uplift) Design (IS 800 Cl. 10.3)</h3>
         <div class="formula-block">
-<span class="calc-line">${uplift ? 'Uplift Detected (pmin < 0)' : 'No Uplift'}</span>
-${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A = 0.5 × ${Math.abs(p_min).toFixed(3)} × ${A.toFixed(0)} = ${uplift_force.toFixed(1)} kN</span>` : ''}
-<span class="calc-line">Tension per bolt (Tu) = T_total / n = ${uplift_force.toFixed(1)} / ${numBolts} = <strong>${(Tu_bolt/1000).toFixed(2)} kN</strong></span>
+<span class="calc-line">${uplift ? '<strong>Uplift Detected (pmin < 0) - Pull-out Check Required</strong>' : 'No Uplift (pmin >= 0)'}</span>
+${uplift ? `
+<span class="calc-line">Total Pull-out Force (Tu_total) = 0.5 × |pmin| × A = 0.5 × ${Math.abs(p_min).toFixed(3)} × ${A.toFixed(0)} = <strong>${uplift_force.toFixed(2)} kN</strong></span>
+` : ''}
+<span class="calc-line">Pull-out Force per bolt (Tu) = T_total / n = ${uplift_force.toFixed(2)} / ${numBolts} = <strong>${(Tu_bolt/1000).toFixed(2)} kN</strong></span>
 <span class="calc-line">Resultant Shear (Vres) = √(Vx² + Vz²) = √(${Vx_kN}² + ${Vz_kN}²) = ${(V_res/1000).toFixed(2)} kN</span>
 <span class="calc-line">Shear per bolt (Vu) = Vres / n = ${(V_res/1000).toFixed(2)} / ${numBolts} = <strong>${(Vu_bolt/1000).toFixed(2)} kN</strong></span>
         </div>
@@ -931,9 +1059,9 @@ ${uplift ? `<span class="calc-line">Total Tension (T_total) = 0.5 × |pmin| × A
 <span class="calc-line">Tension Capacity (Tnd) = 0.9 × fub × Anb / γmb = 0.9 × ${fub} × ${Anb} / 1.25 = <strong>${(T_nd/1000).toFixed(2)} kN</strong></span>
 <span class="calc-line">Shear Capacity (Vnd) = fub × Anb / (√3 × γmb) = ${fub} × ${Anb} / (1.732 × 1.25) = <strong>${(V_nd/1000).toFixed(2)} kN</strong></span>
         </div>
-        <p>Tension Check: ${(Tu_bolt/1000).toFixed(2)} ≤ ${(T_nd/1000).toFixed(2)} <span class="${tension_pass ? 'status-pass' : 'status-fail'}">(${tension_pass ? 'PASS' : 'FAIL'})</span></p>
+        <p>Pull-out (Tension) Check: ${(Tu_bolt/1000).toFixed(2)} ≤ ${(T_nd/1000).toFixed(2)} <span class="${tension_pass ? 'status-pass' : 'status-fail'}">(${tension_pass ? 'PASS' : 'FAIL'})</span></p>
         <p>Shear Check: ${(Vu_bolt/1000).toFixed(2)} ≤ ${(V_nd/1000).toFixed(2)} <span class="${shear_pass ? 'status-pass' : 'status-fail'}">(${shear_pass ? 'PASS' : 'FAIL'})</span></p>
-        ${uplift ? `<p>Interaction Check: (Tu/Tnd)² + (Vu/Vnd)² = (${(Tu_bolt/T_nd).toFixed(3)})² + (${(Vu_bolt/V_nd).toFixed(3)})² = <strong>${interaction_val.toFixed(3)}</strong> <span class="${interaction_pass ? 'status-pass' : 'status-fail'}">(${interaction_pass ? 'PASS' : 'FAIL'})</span></p>` : ''}
+        ${uplift ? `<p>Combined Interaction Check: (Tu/Tnd)² + (Vu/Vnd)² = (${(Tu_bolt/T_nd).toFixed(3)})² + (${(Vu_bolt/V_nd).toFixed(3)})² = <strong>${interaction_val.toFixed(3)}</strong> <span class="${interaction_pass ? 'status-pass' : 'status-fail'}">(${interaction_pass ? 'PASS' : 'FAIL'})</span></p>` : ''}
 
         <h4 style="margin-top: 16px; font-size: 0.95rem;">Bolt Spacing & Detailing Checks (IS 800 Cl. 10.2)</h4>
         <div class="formula-block">
@@ -945,14 +1073,14 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
 <span class="calc-line">Provided Edge Distance = ${edgeDist} mm <span class="${edge_pass ? 'status-pass' : 'status-fail'}">(${edge_pass ? 'PASS' : 'FAIL'})</span></span>
         </div>
 
-        <h4 style="margin-top: 16px; font-size: 0.95rem;">Embedment Length Calculation</h4>
+        <h4 style="margin-top: 16px; font-size: 0.95rem;">Embedment Length Calculation for Pull-out</h4>
         <div class="formula-block">
 <span class="calc-line">Design Bond Stress (τbd) for M${fck} = ${tau_bd} MPa (IS 456)</span>
 <span class="calc-line">Calculated Bond Length (L_bond) = Tu / (π × d × τbd) = ${(Tu_bolt).toFixed(0)} / (π × ${boltD} × ${tau_bd}) = ${L_bond.toFixed(1)} mm</span>
 <span class="calc-line">Minimum Empirical Length (L_min) = max(300mm, 20d) = max(300, ${(20*boltD)}) = ${L_min} mm</span>
 <span class="calc-line" style="color: #dc2626; font-weight: 600; margin-top: 10px;">Governing Length (Ld) = max(L_bond, L_min) = max(${L_bond.toFixed(1)}, ${L_min}) = ${L_provided} mm</span>
         </div>
-        <p class="detail-box"><strong>Result:</strong> The <strong>${governing_reason}</strong> governs. Provide a minimum embedment of <strong>${L_provided} mm</strong> into the concrete pedestal.</p>
+        <p class="detail-box"><strong>Result:</strong> The <strong>${governing_reason}</strong> governs. Provide a minimum embedment of <strong>${L_provided} mm</strong> into the concrete pedestal to prevent pull-out failure.</p>
     </div>
 
     <div class="step">
@@ -1148,13 +1276,11 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     resultsEl.style.display = 'block';
     resultsEl.classList.add('calculated');
     
-    // Ensure the case is expanded when calculating
     const caseBlock = document.getElementById('case-' + n);
     if (caseBlock.classList.contains('collapsed')) {
         caseBlock.classList.remove('collapsed');
     }
     
-    // Scroll to results
     resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -1170,7 +1296,7 @@ window.onload = function () {
         if (saved) {
             const data = JSON.parse(saved);
             if (data && data.cases && data.cases.length > 0) {
-                restoreFromData(data.cases);
+                restoreFromData(data);
                 restored = true;
                 showToast('📂 Restored ' + data.cases.length + ' saved case(s).');
             }
