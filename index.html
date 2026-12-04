@@ -44,7 +44,7 @@
         h1 { font-size: 1.6rem; margin-bottom: 5px; letter-spacing: -0.02em; }
         .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px; }
 
-        /* ===== Top Toolbar (Matching Reference) ===== */
+        /* ===== Top Toolbar ===== */
         .toolbar {
             display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
             background: var(--bg-card);
@@ -68,19 +68,13 @@
             font-family: inherit; border: 1px solid transparent;
         }
         
-        .btn-primary {
-            background: var(--btn-primary-bg); color: #fff;
-        }
+        .btn-primary { background: var(--btn-primary-bg); color: #fff; }
         .btn-primary:hover { background: var(--btn-primary-hover); }
 
-        .btn-outline {
-            background: #fff; color: var(--text-main); border-color: var(--btn-outline-border);
-        }
+        .btn-outline { background: #fff; color: var(--text-main); border-color: var(--btn-outline-border); }
         .btn-outline:hover { background: var(--btn-outline-hover); }
 
-        .btn-danger-outline {
-            background: #fff; color: var(--fail); border-color: #fca5a5;
-        }
+        .btn-danger-outline { background: #fff; color: var(--fail); border-color: #fca5a5; }
         .btn-danger-outline:hover { background: #fef2f2; }
 
         .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 6px; }
@@ -198,6 +192,35 @@
         .input-table td, .input-table th { border: 1px solid var(--border-light); padding: 10px 14px; text-align: left; }
         .input-table th { background-color: var(--bg-section); font-weight: 500; color: var(--text-muted); width: 30%; }
 
+        /* ===== Modal (Summary) ===== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6); z-index: 1000;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px); padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: #fff; width: 100%; max-width: 1050px;
+            border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; max-height: 90vh;
+        }
+        .modal-header {
+            padding: 16px 24px; border-bottom: 1px solid var(--border-light);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h2 { margin: 0; font-size: 1.2rem; }
+        .modal-body { padding: 24px; overflow-y: auto; }
+        .modal-footer {
+            padding: 16px 24px; border-top: 1px solid var(--border-light);
+            display: flex; justify-content: flex-end; gap: 12px;
+        }
+
+        .summary-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .summary-table th, .summary-table td { border: 1px solid var(--border-light); padding: 12px 16px; text-align: left; }
+        .summary-table th { background: var(--bg-section); font-weight: 600; color: var(--text-muted); }
+        .summary-table tr:hover { background: #f8fafc; }
+
         /* ===== Toast ===== */
         .toast {
             position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
@@ -212,7 +235,7 @@
         /* ===== Print ===== */
         @media print {
             body { background: #fff; padding: 0; }
-            .toolbar, .cases-header, .case-actions-bottom, .remove-case-btn, .btn { display: none !important; }
+            .toolbar, .cases-header, .case-actions-bottom, .remove-case-btn, .btn, .modal-footer { display: none !important; }
             .container { max-width: 100%; }
             .case-block { border: none; margin-bottom: 0; page-break-after: always; }
             .case-header { border-bottom: 2px solid #000; }
@@ -226,6 +249,19 @@
             .drawing-box svg { width: 100%; max-width: 600px; }
             .status-pass { color: #000; border-bottom: 1px solid #000; }
             .status-fail { color: #000; text-decoration: underline; }
+            
+            /* Print Summary Specific */
+            .modal-overlay { position: static; background: none; display: block !important; padding: 0; }
+            .modal-content { box-shadow: none; max-height: none; border: none; }
+            .modal-header { border-bottom: 2px solid #000; padding: 0 0 10px 0; }
+            .modal-body { padding: 20px 0; overflow: visible; }
+            .summary-table th, .summary-table td { border: 1px solid #000; }
+            .summary-table th { background: #eee; }
+            body.printing-summary .case-block { display: none !important; }
+            body.printing-summary .container > h1, 
+            body.printing-summary .container > .subtitle,
+            body.printing-summary .toolbar,
+            body.printing-summary .cases-header { display: none !important; }
         }
 
         @media (max-width: 900px) {
@@ -248,6 +284,7 @@
         <button class="btn btn-primary" onclick="saveToLocalStorage(false)">💾 Save All</button>
         <button class="btn btn-outline" onclick="exportJSON()">📤 Export</button>
         <button class="btn btn-outline" onclick="importJSON()">📥 Import</button>
+        <button class="btn btn-outline" onclick="openSummary()" style="border-color: #3b82f6; color: #1e3a8a; background: #eff6ff;">📊 Summary</button>
         <button class="btn btn-outline" onclick="window.print()">🖨️ Print</button>
     </div>
 
@@ -262,13 +299,30 @@
 
 </div>
 
+<!-- Summary Modal -->
+<div id="summary-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Design Summary - All Cases</h2>
+            <button class="btn btn-outline btn-sm" onclick="closeSummary()">✖ Close</button>
+        </div>
+        <div class="modal-body" id="summary-content">
+            <!-- Table injected here -->
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeSummary()">Close</button>
+            <button class="btn btn-primary" onclick="printSummary()">🖨️ Print Summary</button>
+        </div>
+    </div>
+</div>
+
 <div id="app-toast" class="toast"></div>
 
 <script>
 /* =========================================================
    SAVE / RESTORE / EXPORT / IMPORT
    ========================================================= */
-const STORAGE_KEY = 'shs_base_plate_designs_v1';
+const STORAGE_KEY = 'shs_base_plate_designs_v2'; // bumped version for new inputs
 let autoSaveTimer = null;
 let statusTimeout = null;
 
@@ -292,6 +346,7 @@ function collectAllCases() {
             Pu: $('Pu').value, Mx: $('Mx').value, Mz: $('Mz').value,
             Vz: $('Vz').value, Vx: $('Vx').value,
             D: $('D').value, t: $('t').value, L: $('L').value, B: $('B').value,
+            Lp: $('Lp').value, Bp: $('Bp').value,
             fck: $('fck').value, fy: $('fy').value,
             numBolts: $('numBolts').value,
             boltGrade: $('boltGrade').value,
@@ -306,7 +361,7 @@ function collectAllCases() {
 
 function saveToLocalStorage(silent) {
     try {
-        const data = { version: 1, savedAt: new Date().toISOString(), cases: collectAllCases() };
+        const data = { version: 2, savedAt: new Date().toISOString(), cases: collectAllCases() };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         if (!silent) showToast('✅ All ' + data.cases.length + ' base plate case(s) saved.');
         return true;
@@ -333,6 +388,7 @@ function restoreFromData(casesData) {
         $('Pu').value = cd.Pu; $('Mx').value = cd.Mx; $('Mz').value = cd.Mz;
         $('Vz').value = cd.Vz; $('Vx').value = cd.Vx;
         $('D').value = cd.D; $('t').value = cd.t; $('L').value = cd.L; $('B').value = cd.B;
+        $('Lp').value = cd.Lp || 400; $('Bp').value = cd.Bp || 400;
         $('fck').value = cd.fck; $('fy').value = cd.fy;
         $('numBolts').value = cd.numBolts;
         $('boltGrade').value = cd.boltGrade;
@@ -344,7 +400,7 @@ function restoreFromData(casesData) {
 }
 
 function exportJSON() {
-    const data = { version: 1, exportedAt: new Date().toISOString(), cases: collectAllCases() };
+    const data = { version: 2, exportedAt: new Date().toISOString(), cases: collectAllCases() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -391,6 +447,129 @@ function setupAutoSave() {
 }
 
 /* =========================================================
+   SUMMARY MODAL LOGIC
+   ========================================================= */
+function openSummary() {
+    const blocks = document.querySelectorAll('.case-block');
+    if (blocks.length === 0) return;
+
+    let html = `<table class="summary-table">
+        <thead>
+            <tr>
+                <th>Case</th>
+                <th>Base Plate (L × B × t)</th>
+                <th>Anchor Bolts (Size, Grade, Embedment)</th>
+                <th>Shear Key (W × D × T)</th>
+                <th>Fillet Weld</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    blocks.forEach((block, idx) => {
+        const n = parseInt(block.id.replace('case-', ''), 10);
+        const $ = (id) => document.getElementById(id + '_' + n);
+        if (!$('Pu')) return; 
+
+        // Extract inputs
+        const Pu_kN = parseFloat($('Pu').value) || 0;
+        const Mx_kNm = parseFloat($('Mx').value) || 0;
+        const Mz_kNm = parseFloat($('Mz').value) || 0;
+        const Vz_kN = parseFloat($('Vz').value) || 0;
+        const Vx_kN = parseFloat($('Vx').value) || 0;
+        const D = parseFloat($('D').value) || 0;
+        const t_col = parseFloat($('t').value) || 0;
+        const L = parseFloat($('L').value) || 0;
+        const B = parseFloat($('B').value) || 0;
+        const Lp = parseFloat($('Lp').value) || 400;
+        const Bp = parseFloat($('Bp').value) || 400;
+        const fy = parseFloat($('fy').value) || 0;
+        
+        const numBolts = parseInt($('numBolts').value) || 0;
+        const boltSizeEl = $('boltSize');
+        const boltD = parseFloat(boltSizeEl.value) || 0;
+        const boltName = boltSizeEl.options[boltSizeEl.selectedIndex].text.split(' ')[0];
+        
+        const boltGradeEl = $('boltGrade');
+        const boltGradeName = boltGradeEl.options[boltGradeEl.selectedIndex].text.split(' ')[0]; 
+        
+        const bk = parseFloat($('bk').value) || 0;
+        const hk = parseFloat($('hk').value) || 0;
+        const tk = parseFloat($('tk').value) || 0;
+
+        // Recalculate critical summary parameters
+        const Pu = Pu_kN * 1000;
+        const Mx = Mx_kNm * 1e6;
+        const Mz = Mz_kNm * 1e6;
+        const Vx = Vx_kN * 1000;
+        const Vz = Vz_kN * 1000;
+        
+        const A = L * B;
+        const Zx = (B * Math.pow(L, 2)) / 6;
+        const Zz = (L * Math.pow(B, 2)) / 6;
+        const p_axial = Pu / A;
+        const p_bend_x = Mx / Zx;
+        const p_bend_z = Mz / Zz;
+        const p_max = p_axial + Math.abs(p_bend_x) + Math.abs(p_bend_z);
+        const p_min = p_axial - Math.abs(p_bend_x) - Math.abs(p_bend_z);
+        
+        const a = (L - D) / 2;
+        const b = (B - D) / 2;
+        let t_req_is = 0;
+        if (p_max > 0) {
+            t_req_is = Math.sqrt(2.5 * p_max * (Math.pow(a, 2) - 0.3 * Math.pow(b, 2)) * (1.10 / fy));
+        }
+        let t_provided = Math.ceil(Math.max(t_req_is, t_col)); 
+
+        const uplift = p_min < 0;
+        let uplift_force = 0;
+        if (uplift) uplift_force = 0.5 * Math.abs(p_min) * A / 1000;
+        const Tu_bolt = uplift ? (uplift_force * 1000) / numBolts : 0;
+        let L_bond = 0;
+        if (Tu_bolt > 0) {
+            L_bond = Tu_bolt / (Math.PI * boltD * 1.4);
+        }
+        const L_min = Math.max(300, 20 * boltD);
+        const L_provided = Math.ceil(Math.max(L_bond, L_min));
+
+        const V_res = Math.sqrt(Math.pow(Vx, 2) + Math.pow(Vz, 2));
+        const V_friction = (0.45 * Pu) / 1000;
+        const V_res_kN = V_res / 1000;
+        const raw_Vkey = V_res_kN - V_friction; 
+        const V_key_demand = Math.max(0, raw_Vkey); 
+        const key_required = V_key_demand > 0;
+
+        // Build Table Row
+        html += `<tr>
+            <td><strong>Case ${idx + 1}</strong></td>
+            <td>${L} × ${B} × ${t_provided} mm<br>
+                <span style="font-size:0.85em; color:#64748b;">(Rests on ${Lp} × ${Bp} pedestal)</span>
+            </td>
+            <td>${numBolts} Nos - ${boltName}<br>
+                <span style="font-size:0.85em; color:#64748b;">(${boltGradeName}, Ld = ${L_provided} mm)</span>
+            </td>
+            <td>${key_required ? `${bk} W × ${hk} D × ${tk} T mm` : '<span style="color:#64748b;">Not Required</span>'}</td>
+            <td>8 mm Fillet</td>
+        </tr>`;
+    });
+
+    html += `</tbody></table>`;
+    document.getElementById('summary-content').innerHTML = html;
+    document.getElementById('summary-modal').classList.add('show');
+}
+
+function closeSummary() {
+    document.getElementById('summary-modal').classList.remove('show');
+}
+
+function printSummary() {
+    document.body.classList.add('printing-summary');
+    window.print();
+    setTimeout(() => {
+        document.body.classList.remove('printing-summary');
+    }, 1000);
+}
+
+/* =========================================================
    MULTI-CASE MANAGEMENT
    ========================================================= */
 let caseCounter = 0;
@@ -415,11 +594,14 @@ function caseTemplate(n) {
                 </div>
 
                 <div class="input-section">
-                    <h3>Plate & Material Data</h3>
-                    <div class="input-group"><label>SHS Size (D) [mm]</label><input type="number" id="D_${n}" value="175"></div>
+                    <h3>Plate, Column & Pedestal Data</h3>
+                    <div class="input-group"><label>SHS Column Size (D) [mm]</label><input type="number" id="D_${n}" value="175"></div>
                     <div class="input-group"><label>SHS Wall Thickness, t [mm]</label><input type="number" id="t_${n}" value="8"></div>
                     <div class="input-group"><label>Base Plate Length, L [mm]</label><input type="number" id="L_${n}" value="250"></div>
                     <div class="input-group"><label>Base Plate Width, B [mm]</label><input type="number" id="B_${n}" value="250"></div>
+                    <div class="input-group" style="margin-top: 10px;"><label>RCC Pedestal Length, Lp [mm]</label><input type="number" id="Lp_${n}" value="400"></div>
+                    <div class="input-group"><label>RCC Pedestal Width, Bp [mm]</label><input type="number" id="Bp_${n}" value="400"></div>
+                    <hr>
                     <div class="input-group"><label>Concrete Grade (fck) [MPa]</label><input type="number" id="fck_${n}" value="25"></div>
                     <div class="input-group"><label>Steel Yield (fy) [MPa]</label><input type="number" id="fy_${n}" value="250"></div>
                 </div>
@@ -527,6 +709,8 @@ function calculateDesign(n) {
     const t_col = parseFloat($('t').value);
     const L = parseFloat($('L').value);
     const B = parseFloat($('B').value);
+    const Lp = parseFloat($('Lp').value) || 400;
+    const Bp = parseFloat($('Bp').value) || 400;
     const fck = parseFloat($('fck').value);
     const fy = parseFloat($('fy').value);
 
@@ -646,6 +830,7 @@ function calculateDesign(n) {
             <tr><th>Loads (STAAD Pro)</th><td>Pu = ${Pu_kN} kN, Mx = ${Mx_kNm} kNm, Mz = ${Mz_kNm} kNm<br>Vz = ${Vz_kN} kN, Vx = ${Vx_kN} kN</td></tr>
             <tr><th>Column Section</th><td>SHS ${D} × ${D} × ${t_col} mm</td></tr>
             <tr><th>Base Plate Size</th><td>${L} × ${B} mm</td></tr>
+            <tr><th>RCC Pedestal Size</th><td>${Lp} × ${Bp} mm</td></tr>
             <tr><th>Materials</th><td>Concrete: M${fck} (fck = ${fck} MPa), Steel Plate: fy = ${fy} MPa</td></tr>
             <tr><th>Anchor Bolts</th><td>${numBolts} Nos - ${boltName} (${boltGradeName})</td></tr>
             <tr><th>Shear Key Dimensions</th><td>Width = ${bk} mm, Depth = ${hk} mm, Thickness = ${tk} mm</td></tr>
@@ -768,7 +953,8 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     $('text-results').innerHTML = html;
 
     /* ===== SVG DRAWINGS ===== */
-    const maxDim = Math.max(L, B, bk, D) + 80;
+    // Include Pedestal dimensions in the maxDim calculation so it fits perfectly
+    const maxDim = Math.max(L, B, bk, D, Lp, Bp) + 80;
     const viewBoxSize = maxDim;
     const s = 300 / maxDim;
 
@@ -797,22 +983,35 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
 
     /* --- PLAN VIEW --- */
     let planSvg = `<svg class="plan-svg" viewBox="0 0 ${viewBoxSize} ${viewBoxSize}" xmlns="http://www.w3.org/2000/svg" style="max-width: 320px; height: auto;">`;
+    
+    // Center everything
     const plateX = (viewBoxSize - L*s) / 2;
     const plateY = (viewBoxSize - B*s) / 2;
+    
+    // Pedestal Centered under plate
+    const pedX = (viewBoxSize - Lp*s) / 2;
+    const pedY = (viewBoxSize - Bp*s) / 2;
 
+    // 1. Draw RCC Pedestal Outline (Background)
+    planSvg += `<rect x="${pedX}" y="${pedY}" width="${Lp*s}" height="${Bp*s}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>`;
+    
+    // 2. Draw Base Plate
     planSvg += `<rect x="${plateX}" y="${plateY}" width="${L*s}" height="${B*s}" fill="#f8fafc" stroke="#334155" stroke-width="2"/>`;
 
+    // 3. Draw Column
     const colX = plateX + (L*s - D*s)/2;
     const colY = plateY + (B*s - D*s)/2;
     planSvg += `<rect x="${colX}" y="${colY}" width="${D*s}" height="${D*s}" fill="#fff" stroke="#334155" stroke-width="2"/>`;
     planSvg += `<text x="${colX + (D*s)/2}" y="${colY + (D*s)/2}" text-anchor="middle" dominant-baseline="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">SHS ${D}x${D}</text>`;
 
+    // 4. Draw Shear Key
     const keyW = bk * s;
     const keyTh = Math.max(tk*s, 8);
     const keyX = plateX + (L*s - keyW)/2;
     const keyY = plateY + (B*s - keyTh)/2;
     planSvg += `<rect x="${keyX}" y="${keyY}" width="${keyW}" height="${keyTh}" fill="rgba(220, 38, 38, 0.1)" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,4"/>`;
 
+    // 5. Draw Bolts
     const bolts = getBoltPositions(L, B, edgeDist);
     bolts.forEach(b => {
         let bx = plateX + b.x * s;
@@ -821,10 +1020,23 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
         planSvg += `<circle cx="${bx}" cy="${by}" r="${r}" fill="#fff" stroke="#334155" stroke-width="1.5"/>`;
     });
 
+    // 6. Dimensions
+    // Plate L
     planSvg += `<line x1="${plateX}" y1="${plateY - 12}" x2="${plateX + L*s}" y2="${plateY - 12}" stroke="#64748b" stroke-width="1"/>`;
-    planSvg += `<text x="${plateX + L*s/2}" y="${plateY - 18}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">${L} mm</text>`;
+    planSvg += `<text x="${plateX + L*s/2}" y="${plateY - 18}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Plate L = ${L}</text>`;
+    
+    // Plate B
     planSvg += `<line x1="${plateX - 12}" y1="${plateY}" x2="${plateX - 12}" y2="${plateY + B*s}" stroke="#64748b" stroke-width="1" />`;
-    planSvg += `<text x="${plateX - 18}" y="${plateY + B*s/2}" text-anchor="middle" transform="rotate(-90 ${plateX - 18} ${plateY + B*s/2})" style="font-size:11px; font-family:sans-serif; fill:#64748b;">${B} mm</text>`;
+    planSvg += `<text x="${plateX - 18}" y="${plateY + B*s/2}" text-anchor="middle" transform="rotate(-90 ${plateX - 18} ${plateY + B*s/2})" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Plate B = ${B}</text>`;
+
+    // Pedestal Lp
+    planSvg += `<line x1="${pedX}" y1="${pedY + Bp*s + 12}" x2="${pedX + Lp*s}" y2="${pedY + Bp*s + 12}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>`;
+    planSvg += `<text x="${pedX + Lp*s/2}" y="${pedY + Bp*s + 24}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#94a3b8;">Pedestal Lp = ${Lp}</text>`;
+
+    // Pedestal Bp
+    planSvg += `<line x1="${pedX + Lp*s + 12}" y1="${pedY}" x2="${pedX + Lp*s + 12}" y2="${pedY + Bp*s}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>`;
+    planSvg += `<text x="${pedX + Lp*s + 18}" y="${pedY + Bp*s/2}" text-anchor="middle" transform="rotate(90 ${pedX + Lp*s + 18} ${pedY + Bp*s/2})" style="font-size:11px; font-family:sans-serif; fill:#94a3b8;">Pedestal Bp = ${Bp}</text>`;
+
     planSvg += `</svg>`;
     $('plan-svg').innerHTML = planSvg;
 
@@ -841,13 +1053,21 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
 
     const boltEmbedVisual = Math.max(L_provided * s * 0.6, 120);
     const concHeight = boltEmbedVisual + 100;
-    const concWidth = Math.max(secPlateW + 100, 400);
+    // Use Pedestal Length (Lp) for the section view width
+    const concWidth = Math.max(secPlateW, Lp * s); 
     const concX = (secSvgW - concWidth) / 2;
-    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch-${n})" stroke="#334155"/>`;
+    
+    // Draw Pedestal Background
+    secSvg += `<rect x="${concX}" y="${secOriginY + secPlateTh + (50*s)}" width="${concWidth}" height="${concHeight}" fill="url(#hatch-${n})" stroke="#94a3b8" stroke-width="2"/>`;
+    secSvg += `<text x="${concX + concWidth/2}" y="${secOriginY + secPlateTh + (50*s) + concHeight/2}" text-anchor="middle" style="font-size:12px; font-family:sans-serif; fill:#64748b; opacity:0.6;">RCC PEDESTAL</text>`;
 
+    // Grout layer
     secSvg += `<rect x="${secOriginX}" y="${secOriginY + secPlateTh}" width="${secPlateW}" height="${50*s}" fill="#f1f5f9" stroke="#334155" stroke-dasharray="3,3"/>`;
+    
+    // Base Plate
     secSvg += `<rect x="${secOriginX}" y="${secOriginY}" width="${secPlateW}" height="${secPlateTh}" fill="#1e293b" stroke="#1e293b" stroke-width="1"/>`;
 
+    // SHS Column
     const secColX = secOriginX + (secPlateW - (D*s))/2;
     const colWallW = Math.max(t_col * s, 2);
     const colH = 100;
@@ -855,6 +1075,7 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     secSvg += `<rect x="${secColX + (D*s) - colWallW}" y="${secOriginY - colH}" width="${colWallW}" height="${colH}" fill="#fff" stroke="#334155" stroke-width="1.5"/>`;
     secSvg += `<rect x="${secColX}" y="${secOriginY - colH}" width="${D*s}" height="${colWallW}" fill="#fff" stroke="#334155" stroke-width="1.5"/>`;
 
+    // Bolts
     const boltR = Math.max(4, Math.sqrt(Anb)/2 * s);
     const b1X = secOriginX + edgeDist*s;
     const b2X = secOriginX + secPlateW - edgeDist*s;
@@ -869,17 +1090,23 @@ ${numBolts >= 6 ? `<span class="calc-line">Mid-Bolt Spacing = ${midPitchVal.toFi
     drawBolt(b1X);
     drawBolt(b2X);
 
+    // Embedment Length Dimension
     secSvg += `<line x1="${secOriginX + secPlateW}" y1="${secOriginY + secPlateTh + (50*s)}" x2="${secOriginX + secPlateW + 20}" y2="${secOriginY + secPlateTh + (50*s)}" stroke="#64748b" stroke-width="1"/>`;
     secSvg += `<line x1="${secOriginX + secPlateW}" y1="${boltBotY}" x2="${secOriginX + secPlateW + 20}" y2="${boltBotY}" stroke="#64748b" stroke-width="1"/>`;
     secSvg += `<line x1="${secOriginX + secPlateW + 15}" y1="${secOriginY + secPlateTh + (50*s)}" x2="${secOriginX + secPlateW + 15}" y2="${boltBotY}" stroke="#64748b" stroke-width="1"/>`;
     secSvg += `<text x="${secOriginX + secPlateW + 20}" y="${secOriginY + secPlateTh + (50*s) + boltEmbedVisual/2}" text-anchor="start" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Ld = ${L_provided} mm</text>`;
 
+    // Shear Key
     const secKeyW = tk * s;
     const secKeyH = hk * s;
     const secKeyX = secOriginX + (secPlateW - secKeyW)/2;
     const secKeyY = secOriginY + secPlateTh + (50*s);
 
     secSvg += `<rect x="${secKeyX}" y="${secKeyY}" width="${secKeyW}" height="${secKeyH}" fill="#dc2626" stroke="#991b1b" stroke-width="1"/>`;
+
+    // Section Dimensions
+    secSvg += `<line x1="${secOriginX}" y1="${secOriginY + secPlateTh + (50*s) + concHeight + 20}" x2="${secOriginX + secPlateW}" y2="${secOriginY + secPlateTh + (50*s) + concHeight + 20}" stroke="#64748b" stroke-width="1"/>`;
+    secSvg += `<text x="${secOriginX + secPlateW/2}" y="${secOriginY + secPlateTh + (50*s) + concHeight + 34}" text-anchor="middle" style="font-size:11px; font-family:sans-serif; fill:#64748b;">Plate L = ${L} mm</text>`;
 
     secSvg += `</svg>`;
     $('section-svg').innerHTML = secSvg;
